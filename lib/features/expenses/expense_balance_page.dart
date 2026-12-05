@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../shared/design/tokens.dart';
 import '../../shared/format.dart';
 import '../../shared/widgets/night_background.dart';
+import '../auth/avatar_repository.dart';
 import '../editions/edition_header.dart' show HeaderIconButton;
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/staggered_entrance.dart';
@@ -41,6 +42,9 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage>
   String? receiptError;
   bool loading = true;
 
+  /// Foto de perfil de quien ha iniciado sesión, para reconocer su fila.
+  String? myAvatarUrl;
+
   /// Lo que cada persona ya pagó con Stripe en este gasto.
   Map<String, int> paidByUser = {};
 
@@ -58,6 +62,7 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage>
       return;
     }
     load();
+    _loadMyAvatar();
     WidgetsBinding.instance.addObserver(this);
     final expenseId = widget.expense['id'] as String;
     final db = Supabase.instance.client;
@@ -106,6 +111,16 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage>
     final channel = paymentsChannel;
     if (channel != null) Supabase.instance.client.removeChannel(channel);
     super.dispose();
+  }
+
+  /// Solo se lee la foto propia (como en «Mis ediciones»). Si falla, se ve
+  /// la inicial.
+  Future<void> _loadMyAvatar() async {
+    try {
+      final url = await AvatarRepository(Supabase.instance.client)
+          .loadAvatarUrl();
+      if (mounted && url != null) setState(() => myAvatarUrl = url);
+    } catch (_) {}
   }
 
   Future<void> load() async {
@@ -330,7 +345,11 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage>
                   _expenseCard(expense),
                   SizedBox(height: phone ? 18 : 22),
                   _sectionTitle('Pagado por', Icons.payments_outlined),
-                  _payerCard(payerName, expense['amount_cents'] as int),
+                  _payerCard(
+                    payerName,
+                    expense['amount_cents'] as int,
+                    expense['paid_by'] as String?,
+                  ),
                   SizedBox(height: phone ? 18 : 22),
                   _sectionTitle('Reparto del gasto', Icons.group_outlined),
                   ...rows.indexed.map(
@@ -492,7 +511,7 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage>
     ),
   );
 
-  Widget _payerCard(String name, int paidCents) => Card(
+  Widget _payerCard(String name, int paidCents, String? userId) => Card(
     color: const Color(0xFFFFFEFA),
     elevation: 1,
     shadowColor: Colors.black.withValues(alpha: .06),
@@ -502,14 +521,14 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage>
       padding: const EdgeInsets.all(14),
       child: Row(
         children: [
-          _avatar(name, const Color(0xFFD8F6D8), const Color(0xFF16834A)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              name,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
+          _avatar(
+            name,
+            const Color(0xFFD8F6D8),
+            const Color(0xFF16834A),
+            userId: userId,
           ),
+          const SizedBox(width: 12),
+          Expanded(child: _nameLine(name, userId)),
           Text(
             euro(paidCents),
             style: const TextStyle(fontWeight: FontWeight.w800),
@@ -646,18 +665,13 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage>
           children: [
             Row(
               children: [
-                _avatar(row.name, avatarColor, color),
+                _avatar(row.name, avatarColor, color, userId: row.userId),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        row.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
+                      _nameLine(row.name, row.userId),
                       Text(
                         'Le corresponde: ${euro(row.owedCents)}',
                         maxLines: 1,
@@ -846,16 +860,79 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage>
     );
   }
 
-  Widget _avatar(String name, Color background, Color foreground) =>
-      CircleAvatar(
-        radius: 18,
-        backgroundColor: background,
-        foregroundColor: foreground,
-        child: Text(
-          name.trim().isEmpty ? 'M' : name.trim()[0].toUpperCase(),
-          style: const TextStyle(fontWeight: FontWeight.w800),
+  bool _isMe(String? userId) =>
+      userId != null && userId == Supabase.instance.client.auth.currentUser?.id;
+
+  /// Inicial de cada persona. La de quien ha iniciado sesión lleva su foto
+  /// de perfil (si tiene) y un aro verde, para que sepa cuál es su fila.
+  Widget _avatar(
+    String name,
+    Color background,
+    Color foreground, {
+    String? userId,
+  }) {
+    final me = _isMe(userId);
+    final photo = me ? myAvatarUrl : null;
+    final avatar = CircleAvatar(
+      radius: 18,
+      backgroundColor: background,
+      foregroundColor: foreground,
+      foregroundImage: photo == null ? null : NetworkImage(photo),
+      onForegroundImageError: photo == null ? null : (_, _) {},
+      child: Text(
+        name.trim().isEmpty ? 'M' : name.trim()[0].toUpperCase(),
+        style: const TextStyle(fontWeight: FontWeight.w800),
+      ),
+    );
+    if (!me) return avatar;
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppColors.greenDeep,
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(1.5),
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.white,
         ),
-      );
+        child: avatar,
+      ),
+    );
+  }
+
+  /// Nombre de la persona; en la fila propia, con la etiqueta «Tú».
+  Widget _nameLine(String name, String? userId) {
+    final text = Text(
+      name,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(fontWeight: FontWeight.w700),
+    );
+    if (!_isMe(userId)) return text;
+    return Row(
+      children: [
+        Flexible(child: text),
+        const SizedBox(width: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+          decoration: BoxDecoration(
+            color: AppColors.greenDeep,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: const Text(
+            'Tú',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _ExpenseBalanceRow {
