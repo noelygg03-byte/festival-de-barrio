@@ -3,7 +3,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../auth/auth_repository.dart';
 import '../auth/avatar_repository.dart';
-import '../auth/auth_page.dart';
 import '../agenda/agenda_tab.dart';
 import '../documents/documents_tab.dart';
 import '../expenses/expenses_tab.dart';
@@ -394,10 +393,14 @@ class _EditionWorkspaceState extends State<EditionWorkspace>
     try {
       await AuthRepository(Supabase.instance.client).signOut();
       if (!mounted) return;
-      Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (_) => const AuthPage()),
-        (_) => false,
-      );
+      // Se vuelve a la primera pantalla: allí el control de sesión ya muestra
+      // el inicio de sesión y, al entrar otra vez, pasa solo a las ediciones.
+      // (Si se abría un AuthPage suelto, quitaba ese control y al iniciar
+      // sesión la app se quedaba en el formulario.)
+      Navigator.of(
+        context,
+        rootNavigator: true,
+      ).popUntil((route) => route.isFirst);
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context)
