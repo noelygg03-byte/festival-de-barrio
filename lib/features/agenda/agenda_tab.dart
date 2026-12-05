@@ -14,6 +14,7 @@ import 'agenda_permissions.dart';
 import 'agenda_repository.dart';
 import 'agenda_spaces_dialog.dart';
 import 'agenda_sync_status.dart';
+import 'hour_grid_picker.dart';
 
 const agendaCategoryLabels = {
   'official_event': 'Acto oficial',
@@ -429,6 +430,7 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
                               final value = await _pickTime(
                                 dialogContext,
                                 start,
+                                title: 'Hora de inicio',
                               );
                               if (value != null) update(() => start = value);
                             },
@@ -449,6 +451,7 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
                               final value = await _pickTime(
                                 dialogContext,
                                 end ?? start,
+                                title: 'Hora de fin',
                               );
                               if (value != null) update(() => end = value);
                             },
@@ -661,23 +664,14 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
     if (ok == true) await load();
   }
 
-  /// Selector de hora en formato de 24 horas (13:00, no 1:00 PM) y con los
-  /// textos en español.
-  Future<TimeOfDay?> _pickTime(BuildContext context, TimeOfDay initial) =>
-      showTimePicker(
-        context: context,
-        initialTime: initial,
-        helpText: 'Elige la hora',
-        cancelText: 'Cancelar',
-        confirmText: 'Aceptar',
-        hourLabelText: 'Hora',
-        minuteLabelText: 'Minutos',
-        errorInvalidText: 'Hora no válida',
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-          child: child!,
-        ),
-      );
+  /// Selector de hora en formato de 24 horas (13:00, no 1:00 PM): una
+  /// cuadrícula con las horas y los minutos, sin reloj redondo.
+  Future<TimeOfDay?> _pickTime(
+    BuildContext context,
+    TimeOfDay initial, {
+    required String title,
+  }) =>
+      showHourGridPicker(context: context, initialTime: initial, title: title);
 
   /// Hora en formato de 24 horas: «13:00».
   String _clock(TimeOfDay value) =>
