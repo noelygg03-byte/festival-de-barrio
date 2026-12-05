@@ -12,6 +12,7 @@ import '../../shared/widgets/workspace_insets.dart';
 import 'agenda_cache.dart';
 import 'agenda_permissions.dart';
 import 'agenda_repository.dart';
+import 'agenda_spaces_dialog.dart';
 import 'agenda_sync_status.dart';
 
 const agendaCategoryLabels = {
@@ -105,6 +106,10 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
   /// No se pudo descargar: se está viendo la copia guardada.
   bool offline = false;
   bool retrying = false;
+
+  /// Espacios y recursos que pueden reservar las actividades.
+  List<Map<String, dynamic>> spaces = [];
+  List<Map<String, dynamic>> resources = [];
   late DateTime selectedDate;
   String get category => widget.selectedCategory ?? 'all';
   // Sin conexión no se puede guardar nada: se ocultan añadir y editar.
@@ -156,6 +161,18 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
           event: PostgresChangeEvent.all,
           schema: 'public',
           table: 'activities',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'edition_id',
+            value: id,
+          ),
+          callback: (_) => load(),
+        )
+        // Las reservas también se ven en directo.
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'activity_bookings',
           filter: PostgresChangeFilter(
             type: PostgresChangeFilterType.eq,
             column: 'edition_id',
@@ -253,6 +270,7 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
           syncedAt = now;
         });
       }
+      _loadCatalog();
       final userId = db.auth.currentUser?.id;
       if (userId != null) {
         await cache.write(
@@ -290,6 +308,31 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
     }
   }
 
+  /// Espacios y recursos de la edición, para el formulario de actividad.
+  Future<void> _loadCatalog() async {
+    try {
+      final loadedSpaces = await repo.spaces(id);
+      final loadedResources = await repo.resources(id);
+      if (!mounted) return;
+      setState(() {
+        spaces = loadedSpaces;
+        resources = loadedResources;
+      });
+    } catch (_) {
+      // Sin catálogo, el formulario solo deja de ofrecer reservas.
+    }
+  }
+
+  Future<void> _manageSpaces() async {
+    await showSpacesAndResourcesDialog(
+      context: context,
+      repo: repo,
+      editionId: id,
+    );
+    await _loadCatalog();
+    await load();
+  }
+
   Future<void> edit([Map<String, dynamic>? item]) async {
     final form = GlobalKey<FormState>();
     final title = TextEditingController(text: item?['title'] as String? ?? '');
@@ -305,6 +348,18 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
         ? null
         : _parseTime(item!['end_time'] as String);
     var selectedCategory = item?['category'] as String? ?? 'sound_check';
+    // Reservas actuales de la actividad (si ya existe).
+    final currentSpace = item == null ? null : bookedSpace(item);
+    String? spaceId = spaces.any((s) => s['id'] == currentSpace?.id)
+        ? currentSpace?.id
+        : null;
+    final resourceIds = <String>{
+      if (item != null)
+        for (final r in bookedResources(item))
+          if (resources.any((x) => x['id'] == r.id)) r.id,
+    };
+    var saving = false;
+    String? saveError;
 
     final ok = await showDialog<bool>(
       context: context,
@@ -412,6 +467,117 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
                       decoration: const InputDecoration(labelText: 'Notas'),
                       maxLines: 2,
                     ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Reservas',
+                      style: TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    if (spaces.isEmpty && resources.isEmpty)
+                      const Text(
+                        'Aún no hay espacios ni recursos. Créalos con el '
+                        'botón «Espacios y recursos» de la Agenda.',
+                        style: TextStyle(
+                          color: AppColors.inkSoft,
+                          fontSize: 13,
+                        ),
+                      ),
+                    if (spaces.isNotEmpty)
+                      DropdownButtonFormField<String?>(
+                        initialValue: spaceId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Espacio'),
+                        items: [
+                          const DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text('Sin espacio'),
+                          ),
+                          for (final space in spaces)
+                            DropdownMenuItem<String?>(
+                              value: space['id'] as String,
+                              child: Text(space['name'] as String),
+                            ),
+                        ],
+                        onChanged: (v) => update(() => spaceId = v),
+                      ),
+                    if (resources.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Recursos compartidos',
+                        style: TextStyle(
+                          color: AppColors.inkSoft,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          for (final resource in resources)
+                            FilterChip(
+                              label: Text(resource['name'] as String),
+                              selected: resourceIds.contains(resource['id']),
+                              onSelected: (selected) => update(() {
+                                if (selected) {
+                                  resourceIds.add(resource['id'] as String);
+                                } else {
+                                  resourceIds.remove(resource['id']);
+                                }
+                              }),
+                            ),
+                        ],
+                      ),
+                    ],
+                    if ((spaceId != null || resourceIds.isNotEmpty) &&
+                        end == null) ...[
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Para reservar, indica también la hora de fin.',
+                        style: TextStyle(
+                          color: Color(0xFF9A5B00),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                    if (saveError != null) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFE9E5),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE5A79C)),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.event_busy_rounded,
+                              color: Color(0xFFC64F45),
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                saveError!,
+                                style: const TextStyle(
+                                  color: Color(0xFF7A2A22),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -423,46 +589,72 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
               child: const Text('Cancelar'),
             ),
             FilledButton(
-              onPressed: () {
-                final validEnd =
-                    end == null || _minutes(end!) > _minutes(start);
-                if (form.currentState!.validate() && validEnd) {
-                  Navigator.pop(dialogContext, true);
-                } else if (!validEnd) {
-                  ScaffoldMessenger.of(dialogContext).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'La hora de fin debe ser posterior a la de inicio.',
-                      ),
-                    ),
-                  );
-                }
-              },
-              child: const Text('Guardar'),
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (!form.currentState!.validate()) return;
+                      if (end != null && _minutes(end!) <= _minutes(start)) {
+                        update(
+                          () => saveError = 'La hora de fin debe ser posterior a la de inicio.',
+                        );
+                        return;
+                      }
+                      if ((spaceId != null || resourceIds.isNotEmpty) &&
+                          end == null) {
+                        update(
+                          () => saveError = 'Para reservar un espacio o un recurso, indica la hora de fin.',
+                        );
+                        return;
+                      }
+                      update(() {
+                        saving = true;
+                        saveError = null;
+                      });
+                      // Actividad y reservas en una sola operación: si algo
+                      // choca, no se guarda nada y se explica aquí mismo,
+                      // sin cerrar el formulario.
+                      try {
+                        await repo.save(
+                          {
+                            'edition_id': id,
+                            'title': title.text.trim(),
+                            'activity_date': day.toIso8601String().substring(
+                              0,
+                              10,
+                            ),
+                            'start_time': _time(start),
+                            'end_time': end == null ? null : _time(end!),
+                            'category': selectedCategory,
+                            'location': location.text.trim().isEmpty
+                                ? null
+                                : location.text.trim(),
+                            'notes': notes.text.trim().isEmpty
+                                ? null
+                                : notes.text.trim(),
+                          },
+                          id: item?['id'] as String?,
+                          spaceId: spaceId,
+                          resourceIds: resourceIds.toList(),
+                        );
+                        if (dialogContext.mounted) {
+                          Navigator.pop(dialogContext, true);
+                        }
+                      } catch (e) {
+                        if (dialogContext.mounted) {
+                          update(() {
+                            saving = false;
+                            saveError = agendaSaveErrorMessage(e);
+                          });
+                        }
+                      }
+                    },
+              child: Text(saving ? 'Guardando...' : 'Guardar'),
             ),
           ],
         ),
       ),
     );
-    if (ok != true) return;
-    try {
-      await repo.save({
-        'edition_id': id,
-        'title': title.text.trim(),
-        'activity_date': day.toIso8601String().substring(0, 10),
-        'start_time': _time(start),
-        'end_time': end == null ? null : _time(end!),
-        'category': selectedCategory,
-        'location': location.text.trim().isEmpty ? null : location.text.trim(),
-        'notes': notes.text.trim().isEmpty ? null : notes.text.trim(),
-      }, id: item?['id']);
-      await load();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
-      }
-    }
+    if (ok == true) await load();
   }
 
   String _time(TimeOfDay value) =>
@@ -590,44 +782,82 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
                         ),
                         child: canEdit
                             ? Center(
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 360,
-                                  ),
-                                  // Píldora del ancho de su texto: 42 de alto
-                                  // en el móvil y 48 en pantallas grandes
-                                  // (la misma medida que el resto de botones).
-                                  child: SizedBox(
-                                    height: _phone ? 42 : 48,
-                                    child: FilledButton.icon(
-                                      onPressed: () => edit(),
-                                      icon: Icon(
-                                        Icons.add_rounded,
-                                        size: _phone ? 20 : 22,
-                                      ),
-                                      label: Text(
-                                        'Añadir actividad',
-                                        style: TextStyle(
-                                          fontSize: _phone ? 14 : 15,
-                                          fontWeight: FontWeight.w800,
+                                child: Wrap(
+                                  alignment: WrapAlignment.center,
+                                  spacing: 10,
+                                  runSpacing: 10,
+                                  children: [
+                                    // Píldora del ancho de su texto: 42 de alto
+                                    // en el móvil y 48 en pantallas grandes
+                                    // (la misma medida que el resto de botones).
+                                    SizedBox(
+                                      height: _phone ? 42 : 48,
+                                      child: FilledButton.icon(
+                                        onPressed: () => edit(),
+                                        icon: Icon(
+                                          Icons.add_rounded,
+                                          size: _phone ? 20 : 22,
                                         ),
-                                      ),
-                                      style: FilledButton.styleFrom(
-                                        backgroundColor: const Color(
-                                          0xFF388A4A,
+                                        label: Text(
+                                          'Añadir actividad',
+                                          style: TextStyle(
+                                            fontSize: _phone ? 14 : 15,
+                                            fontWeight: FontWeight.w800,
+                                          ),
                                         ),
-                                        foregroundColor: Colors.white,
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: _phone ? 26 : 28,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            _phone ? 21 : 24,
+                                        style: FilledButton.styleFrom(
+                                          backgroundColor: const Color(
+                                            0xFF388A4A,
+                                          ),
+                                          foregroundColor: Colors.white,
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: _phone ? 26 : 28,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              _phone ? 21 : 24,
+                                            ),
                                           ),
                                         ),
                                       ),
                                     ),
-                                  ),
+                                    // Espacios y recursos que pueden reservar
+                                    // las actividades.
+                                    SizedBox(
+                                      height: _phone ? 42 : 48,
+                                      child: OutlinedButton.icon(
+                                        onPressed: _manageSpaces,
+                                        icon: Icon(
+                                          Icons.meeting_room_outlined,
+                                          size: _phone ? 20 : 22,
+                                        ),
+                                        label: Text(
+                                          'Espacios y recursos',
+                                          style: TextStyle(
+                                            fontSize: _phone ? 14 : 15,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor: AppColors.onNight,
+                                          side: BorderSide(
+                                            color: AppColors.onNight.withValues(
+                                              alpha: 0.6,
+                                            ),
+                                            width: 1.4,
+                                          ),
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: _phone ? 26 : 28,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              _phone ? 21 : 24,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               )
                             : const SizedBox.shrink(),
@@ -744,6 +974,66 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
       ],
     ),
   );
+
+  /// Espacio y recursos reservados, como pastillas pequeñas.
+  List<Widget> _bookingChips(Map<String, dynamic> activity) {
+    final space = bookedSpace(activity);
+    final booked = bookedResources(activity);
+    if (space == null && booked.isEmpty) return const [];
+    Widget chip(IconData icon, String label, Color color, Color background) =>
+        Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: _phone ? 7 : 8,
+            vertical: _phone ? 2 : 3,
+          ),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: _phone ? 12 : 13, color: color),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: _phone ? 10.5 : 11.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+    return [
+      SizedBox(height: _phone ? 5 : 7),
+      Wrap(
+        spacing: 5,
+        runSpacing: 4,
+        children: [
+          if (space != null)
+            chip(
+              Icons.meeting_room_outlined,
+              space.name,
+              AppColors.greenDeep,
+              const Color(0xFFE3F4E5),
+            ),
+          for (final resource in booked)
+            chip(
+              Icons.inventory_2_outlined,
+              resource.name,
+              const Color(0xFF7A4B0F),
+              const Color(0xFFFFEFD2),
+            ),
+        ],
+      ),
+    ];
+  }
 
   Widget _buildTimelineItem(
     Map<String, dynamic> activity, {
@@ -884,6 +1174,7 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
                                   ),
                                 ),
                               ],
+                              ..._bookingChips(activity),
                             ],
                           ),
                         ),

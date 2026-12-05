@@ -262,6 +262,54 @@ void main() {
     );
   });
 
+  testWidgets('Agenda muestra el espacio y los recursos reservados', (
+    tester,
+  ) async {
+    final activities = [
+      <String, dynamic>{
+        'id': '00000000-0000-0000-0000-000000000031',
+        'edition_id': _edition['id'],
+        'created_by': '00000000-0000-0000-0000-000000000003',
+        'title': 'Taller de carteles',
+        'activity_date': '2026-06-01',
+        'start_time': '10:00:00',
+        'end_time': '12:00:00',
+        'category': 'workshop',
+        'location': null,
+        'notes': null,
+        'activity_bookings': [
+          {
+            'space_id': 's1',
+            'resource_id': null,
+            'edition_spaces': {'name': 'Sala A'},
+            'edition_resources': null,
+          },
+          {
+            'space_id': null,
+            'resource_id': 'r1',
+            'edition_spaces': null,
+            'edition_resources': {'name': 'Proyector'},
+          },
+        ],
+      },
+    ];
+
+    for (final size in const [Size(360, 740), Size(1280, 800)]) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        _wrap(
+          AgendaTab(edition: _edition, role: 'reader', initialRows: activities),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Sala A'), findsOneWidget);
+      expect(find.text('Proyector'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+    tester.view.reset();
+  });
+
   testWidgets('Agenda ignora el desplazamiento pendiente tras desmontarse', (
     tester,
   ) async {
