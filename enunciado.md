@@ -126,9 +126,15 @@ Se introducen los gastos del ejemplo de Lisboa	El total es 150,00 € y los sald
 Una cuenta ajena al viaje intenta descargar un billete	El acceso se rechaza aunque conozca la ruta del archivo.
 Lucía archiva el viaje mientras Ana tiene abierto un formulario de actividad	Ana recibe un mensaje al intentar guardar y el itinerario permanece intacto.
 8. Entrega y demostración
-La entrega incluirá el repositorio Flutter, las migraciones SQL, un README de instalación, los datos de demostración y las pruebas. El README explicará cómo configurar Supabase, ejecutar las migraciones, preparar las cuentas de prueba y arrancar la aplicación. Incorporará un esquema breve del modelo de datos y las decisiones relevantes sobre permisos y sincronización.
+La entrega incluirá el repositorio Flutter, las migraciones SQL, un
 
-Las pruebas deberán cubrir el cálculo de saldos, el reparto con redondeo y el rechazo de importes incorrectos. Además, la validación debe incluir al menos un caso de escritura sin permisos y uno de acceso a un archivo privado por parte de una cuenta ajena al viaje. Estas comprobaciones pueden formar parte de una suite de integración o acompañarse de pasos reproducibles y resultados esperados.
+README de instalación, los datos de demostración y las pruebas.
+
+IMPORTANTE!!
+
+El .env se envia por correo no se sube al repositorio!!
+
+El README explicará cómo configurar Supabase, ejecutar las migraciones, preparar las cuentas de prueba y arrancar la aplicación. Incorporará un esquema breve del modelo de datos y las decisiones relevantes sobre permisos y sincronización.
 
 En la demostración se utilizarán dos sesiones abiertas a la vez. El recorrido empezará con la creación de un viaje y la aceptación de una invitación. Después se modificará una actividad para observar su actualización en la segunda sesión, se registrará un gasto y se comprobará el balance. El cierre de la demo mostrará el acceso legítimo a un documento y el rechazo de un acceso desde otra cuenta.
 
@@ -190,3 +196,13 @@ Gastos. Alquiler de pistas, inscripciones, balones y transporte. Un gasto de des
 Documentos. Reservas de pista, reglamentos de competición, recibos y fotografías de equipamiento.
 Archivado. Al finalizar la temporada, los miembros pueden consultar el calendario y el balance acumulado mientras el siguiente periodo se gestiona en otro espacio.
 Caso de demostración. La capitana cambia un entrenamiento de pabellón y un jugador con la agenda abierta ve la nueva ubicación. Después, el entrenador registra un gasto de 10 € repartido entre tres jugadores. La aplicación asigna 3,34 €, 3,33 € y 3,33 € según el orden de selección y conserva el mismo resultado al volver a abrir el gasto.
+
+---------------------------
+
+Proyecto	Ampliación 	Criterio de aceptación
+Viaje en Común	Liquidación parcial de deudas con confirmación. La app propone quién paga a quién. El pagador registra un pago total o parcial y el destinatario lo confirma. El saldo pendiente se actualiza al confirmar y se conserva el historial.	Si Marcos debe 25 € a Ana y ella confirma un pago de 10 €, quedan 15 € pendientes. Si llegan dos confirmaciones simultáneas que juntas superan esos 15 €, solo se aplica la que se procesa primero.
+Piso en Común	Generación mensual de gastos recurrentes. El propietario configura plantillas para alquiler, internet u otros pagos, con importe, pagador y reparto. Antes de generar los gastos del mes, puede revisar el resultado y ajustar el importe de ese mes.	Dos solicitudes simultáneas para generar el mismo mes producen un solo gasto por plantilla. Ajustar la factura de diciembre conserva el importe configurado para enero.
+Festival de Barrio	Reserva de espacios y equipamiento. Una actividad puede reservar un espacio y varios recursos compartidos, como una mesa de sonido o un proyector. Al cambiar su horario, se validan todas las reservas en una sola operación.	Dos talleres en salas distintas intentan reservar el mismo proyector a la misma hora. Solo uno obtiene la reserva. Si al mover un taller hay un conflicto, conserva su horario y todas sus reservas anteriores.
+Rodaje en Equipo	Versionado del plan de rodaje. Producción prepara un borrador para una jornada y publica todos los cambios juntos. El equipo consulta la versión publicada y puede comparar horarios y localizaciones con la versión anterior.	Una actriz sigue viendo el plan vigente mientras producción modifica dos escenas. Al publicar, ve ambos cambios en una sola actualización y puede consultar la versión anterior.
+Temporada de Club	Convocatoria con lista de espera y promoción automática. Los jugadores se apuntan a un partido con aforo limitado. Al cubrirse las plazas, entran en lista de espera por orden de inscripción. Una baja promociona automáticamente al primero.	Dos jugadores solicitan a la vez la última plaza. Uno queda convocado y el otro pasa a la lista de espera. Si el convocado se da de baja, el siguiente obtiene la plaza y el cupo se mantiene.
+AÑADIR SPLASHSCREEN Y ANIMACIONES!!
