@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/services.dart';
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -10,6 +8,7 @@ import '../../shared/widgets/staggered_entrance.dart';
 import '../../shared/design/tokens.dart';
 import '../../shared/widgets/festival_dialog.dart';
 import '../../shared/widgets/workspace_insets.dart';
+import 'invitation_created_page.dart';
 
 class TeamTab extends StatefulWidget {
   const TeamTab({required this.edition, required this.role, super.key});
@@ -17,112 +16,6 @@ class TeamTab extends StatefulWidget {
   final String role;
   @override
   State<TeamTab> createState() => _TeamTabState();
-}
-
-class InvitationCreatedPage extends StatelessWidget {
-  const InvitationCreatedPage({
-    required this.email,
-    required this.role,
-    required this.token,
-    super.key,
-  });
-
-  final String email;
-  final String role;
-  final String token;
-
-  String get roleLabel => role == 'editor' ? 'Editor' : 'Lector';
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Invitación creada')),
-    body: Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Icon(Icons.mark_email_read_outlined, size: 56),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Comparte estos datos con la persona invitada',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 24),
-                  _InvitationDetail(label: 'Correo electrónico', value: email),
-                  const SizedBox(height: 12),
-                  _InvitationDetail(label: 'Permiso', value: roleLabel),
-                  Text(
-                    role == 'editor'
-                        ? 'Puede consultar y colaborar en la edición.'
-                        : 'Puede consultar la edición, pero no modificarla.',
-                  ),
-                  const SizedBox(height: 24),
-                  const Text(
-                    'Código de invitación',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 8),
-                  SelectableText(
-                    token,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      letterSpacing: 2,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Este código caduca en 7 días. La persona invitada debe introducirlo desde «Mis ediciones».',
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 24),
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: token));
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Código copiado')),
-                        );
-                      }
-                    },
-                    icon: const Icon(Icons.copy),
-                    label: const Text('Copiar código'),
-                  ),
-                  const SizedBox(height: 8),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Volver al equipo'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _InvitationDetail extends StatelessWidget {
-  const _InvitationDetail({required this.label, required this.value});
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-      Text(value),
-    ],
-  );
 }
 
 class _TeamTabState extends State<TeamTab> {
@@ -293,6 +186,11 @@ class _TeamTabState extends State<TeamTab> {
             email: email.text.trim(),
             role: role,
             token: token,
+            sendEmail: () => _sendInvitationEmail(
+              email: email.text.trim(),
+              role: role,
+              token: token,
+            ),
           ),
         ),
       );
@@ -319,6 +217,33 @@ class _TeamTabState extends State<TeamTab> {
       }
     } finally {
       if (mounted) setState(() => actionBusy = false);
+    }
+  }
+
+  /// Envía el código por correo a la persona invitada (función
+  /// send-invitation-email de Supabase, que usa Resend).
+  Future<bool> _sendInvitationEmail({
+    required String email,
+    required String role,
+    required String token,
+  }) async {
+    try {
+      final response = await db.functions.invoke(
+        'send-invitation-email',
+        body: {
+          'email': email,
+          'festivalTitle':
+              widget.edition['title'] as String? ?? 'Festival de Barrio',
+          'role': role,
+          'invitationCode': token,
+        },
+      );
+      final data = response.data;
+      return data is Map && data['success'] == true;
+    } catch (error, stack) {
+      debugPrint('No se pudo enviar el correo de invitación: $error');
+      debugPrintStack(stackTrace: stack);
+      return false;
     }
   }
 
