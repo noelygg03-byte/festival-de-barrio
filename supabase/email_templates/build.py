@@ -62,19 +62,25 @@ def pagina(asunto, preheader, titulo, cuerpo, nota_pie):
 <meta name="supported-color-schemes" content="light">
 <title>{asunto}</title>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+  @media only screen and (max-width: 620px) {{
+    .card {{ width: 100% !important; }}
+    .full {{ width: 100% !important; height: auto !important; }}
+  }}
+</style>
 </head>
 <body style="margin:0;padding:0;background:{CREMA};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:{CREMA};">{preheader}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{CREMA}" style="background:{CREMA};">
   <tr>
     <td align="center" style="padding:28px 12px;">
-      <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
-             style="width:100%;max-width:600px;background:#ffffff;border:1px solid {BORDE};border-radius:22px;overflow:hidden;">
+      <table role="presentation" class="card" width="600" cellpadding="0" cellspacing="0" border="0"
+             style="width:600px;max-width:100%;background:#ffffff;border:1px solid {BORDE};border-radius:22px;overflow:hidden;">
         <tr>
           <td style="padding:0;line-height:0;">
             <a href="https://festivaldebarrio.es" target="_blank">
-              <img src="{BASE}/cabecera.jpg" width="600" alt="Festival de Barrio"
-                   style="display:block;width:100%;max-width:600px;height:auto;border:0;">
+              <img class="full" src="{BASE}/cabecera.jpg" width="600" alt="Festival de Barrio"
+                   style="display:block;width:100%;min-width:100%;height:auto;border:0;">
             </a>
           </td>
         </tr>
@@ -89,8 +95,8 @@ def pagina(asunto, preheader, titulo, cuerpo, nota_pie):
         </tr>
         <tr>
           <td style="padding:0;line-height:0;">
-            <img src="{BASE}/pie.jpg" width="600" alt=""
-                 style="display:block;width:100%;max-width:600px;height:auto;border:0;">
+            <img class="full" src="{BASE}/pie.jpg" width="600" alt=""
+                 style="display:block;width:100%;min-width:100%;height:auto;border:0;">
           </td>
         </tr>
         <tr>

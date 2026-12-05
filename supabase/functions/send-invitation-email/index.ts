@@ -115,7 +115,7 @@ Deno.serve(async (request) => {
   const actionLabel = invitationUrl
     ? 'Aceptar invitación'
     : 'Ir a Festival de Barrio';
-  // Plantilla con el estilo de la app (generada desde email/build.py).
+  // Plantilla con el estilo de la app (generada desde supabase/email_templates/build.py).
   const action = `
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:8px auto 4px;">
   <tr>
@@ -137,19 +137,25 @@ Deno.serve(async (request) => {
 <meta name="supported-color-schemes" content="light">
 <title>Invitación a ${safeFestivalTitle} · Festival de Barrio</title>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+  @media only screen and (max-width: 620px) {
+    .card { width: 100% !important; }
+    .full { width: 100% !important; height: auto !important; }
+  }
+</style>
 </head>
 <body style="margin:0;padding:0;background:#FFF8E3;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#FFF8E3;">Tienes una invitación para unirte a un festival.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFF8E3" style="background:#FFF8E3;">
   <tr>
     <td align="center" style="padding:28px 12px;">
-      <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
-             style="width:100%;max-width:600px;background:#ffffff;border:1px solid #F0EDE4;border-radius:22px;overflow:hidden;">
+      <table role="presentation" class="card" width="600" cellpadding="0" cellspacing="0" border="0"
+             style="width:600px;max-width:100%;background:#ffffff;border:1px solid #F0EDE4;border-radius:22px;overflow:hidden;">
         <tr>
           <td style="padding:0;line-height:0;">
             <a href="https://festivaldebarrio.es" target="_blank">
-              <img src="https://festivaldebarrio.es/email/cabecera.jpg" width="600" alt="Festival de Barrio"
-                   style="display:block;width:100%;max-width:600px;height:auto;border:0;">
+              <img class="full" src="https://festivaldebarrio.es/email/cabecera.jpg" width="600" alt="Festival de Barrio"
+                   style="display:block;width:100%;min-width:100%;height:auto;border:0;">
             </a>
           </td>
         </tr>
@@ -182,8 +188,8 @@ Deno.serve(async (request) => {
         </tr>
         <tr>
           <td style="padding:0;line-height:0;">
-            <img src="https://festivaldebarrio.es/email/pie.jpg" width="600" alt=""
-                 style="display:block;width:100%;max-width:600px;height:auto;border:0;">
+            <img class="full" src="https://festivaldebarrio.es/email/pie.jpg" width="600" alt=""
+                 style="display:block;width:100%;min-width:100%;height:auto;border:0;">
           </td>
         </tr>
         <tr>
