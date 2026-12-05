@@ -217,12 +217,11 @@ class EditionHeader extends StatelessWidget {
     final asset = editionCoverAsset(edition);
     final Widget image;
     if (photo) {
-      // Encuadre algo por encima del centro: cocheros y cabezas de los
-      // caballos, con los arcos iluminados detrás.
+      // Cada foto tiene su encuadre (ver editionCoverAlignment).
       image = Image.asset(
         asset,
         fit: BoxFit.cover,
-        alignment: const Alignment(0, -0.6),
+        alignment: editionCoverAlignment(edition),
       );
     } else {
       // La ilustración es recortada: se pinta sobre un cielo. En pantallas
