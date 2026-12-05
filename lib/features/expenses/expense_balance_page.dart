@@ -10,6 +10,7 @@ import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/staggered_entrance.dart';
 import 'expense_category_icon.dart';
 import 'expense_math.dart';
+import 'expense_receipt.dart';
 import 'expense_repository.dart';
 import 'contribution_repository.dart';
 
@@ -36,6 +37,8 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage>
   String? error;
   String? checkoutError;
   bool checkoutBusy = false;
+  bool receiptBusy = false;
+  String? receiptError;
   bool loading = true;
 
   /// Lo que cada persona ya pagó con Stripe en este gasto.
@@ -203,6 +206,77 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage>
       }
     } finally {
       if (mounted) setState(() => checkoutBusy = false);
+    }
+  }
+
+  /// Crea el recibo en PDF con los pagos de la persona actual y lo descarga.
+  Future<void> _downloadReceipt(_ExpenseBalanceRow row) async {
+    if (receiptBusy) return;
+    setState(() {
+      receiptBusy = true;
+      receiptError = null;
+    });
+    try {
+      final expense = widget.expense;
+      final expenseId = expense['id'] as String;
+      final payments = await contributions.myPaymentsForExpense(expenseId);
+      if (payments.isEmpty) {
+        throw StateError('Todavía no hay ningún pago tuyo en este gasto.');
+      }
+      final editionId = expense['edition_id'];
+      String? editionTitle;
+      if (editionId is String && editionId.isNotEmpty) {
+        try {
+          editionTitle = await contributions.editionTitle(editionId);
+        } catch (_) {
+          // Sin el título, el recibo sale igual.
+        }
+      }
+      final payer = widget.members.firstWhere(
+        (member) => member['user_id'] == expense['paid_by'],
+        orElse: () => <String, dynamic>{},
+      );
+      final firstId = payments.first['id']?.toString() ?? expenseId;
+      await downloadExpenseReceipt(
+        ExpenseReceiptData(
+          receiptNumber: firstId
+              .replaceAll('-', '')
+              .substring(0, 8)
+              .toUpperCase(),
+          editionTitle: editionTitle ?? 'Festival de Barrio',
+          expenseTitle: expense['title'] as String? ?? 'Gasto',
+          category: expense['category'] as String?,
+          expenseDate: expense['expense_date'] as String?,
+          memberName: row.name,
+          payerName: payer['display_name'] as String? ?? 'Miembro',
+          shareCents: row.owedCents,
+          payments: [
+            for (final payment in payments)
+              ReceiptPayment(
+                amountCents: (payment['amount_cents'] as num?)?.toInt() ?? 0,
+                paidAt:
+                    DateTime.tryParse(
+                      (payment['paid_at'] ?? payment['updated_at'] ?? '')
+                          .toString(),
+                    ) ??
+                    DateTime.now(),
+                reference: payment['payment_intent_id'] as String?,
+              ),
+          ],
+        ),
+      );
+    } catch (e, stack) {
+      debugPrint('Recibo: $e');
+      debugPrintStack(stackTrace: stack);
+      if (mounted) {
+        setState(
+          () => receiptError = e is StateError
+              ? e.message
+              : 'No se pudo crear el recibo. Inténtalo de nuevo.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => receiptBusy = false);
     }
   }
 
@@ -481,6 +555,46 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage>
     final canPay = negative && row.userId == currentUserId;
     final phone = MediaQuery.sizeOf(context).width < 600;
 
+    // Quien ya ha pagado algo con Stripe puede descargar su recibo.
+    final canDownloadReceipt =
+        row.userId == currentUserId && row.balanceCents < 0 && paidCents > 0;
+    final receiptButton = canDownloadReceipt
+        ? SizedBox(
+            height: phone ? 42 : 48,
+            child: OutlinedButton.icon(
+              onPressed: receiptBusy ? null : () => _downloadReceipt(row),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.greenDeep,
+                side: const BorderSide(color: AppColors.greenDeep, width: 1.4),
+                minimumSize: Size(0, phone ? 42 : 48),
+                padding: EdgeInsets.symmetric(horizontal: phone ? 26 : 28),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(phone ? 21 : 24),
+                ),
+                textStyle: TextStyle(
+                  fontSize: phone ? 14 : 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              icon: receiptBusy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.greenDeep,
+                      ),
+                    )
+                  : Icon(Icons.download_rounded, size: phone ? 20 : 22),
+              label: Text(
+                receiptBusy ? 'Creando recibo...' : 'Descargar recibo',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          )
+        : null;
+
     final payButton = canPay
         ? SizedBox(
             height: phone ? 42 : 48,
@@ -583,6 +697,21 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage>
             if (payButton != null) ...[
               const SizedBox(height: 12),
               Center(child: payButton),
+            ],
+            if (receiptButton != null) ...[
+              SizedBox(height: payButton != null ? 8 : 12),
+              Center(child: receiptButton),
+              if (receiptError != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    receiptError!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
             ],
             if (canPay) ...[
               if (checkoutError != null)

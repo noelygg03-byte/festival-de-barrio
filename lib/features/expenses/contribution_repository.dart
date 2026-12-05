@@ -74,6 +74,35 @@ class ContributionRepository {
     return paid;
   }
 
+  /// Los pagos con Stripe de la persona actual en un gasto, del más antiguo
+  /// al más reciente, para el recibo. Solo lectura.
+  Future<List<Map<String, dynamic>>> myPaymentsForExpense(
+    String expenseId,
+  ) async {
+    final me = db.auth.currentUser?.id;
+    if (me == null) return [];
+    return List<Map<String, dynamic>>.from(
+      await db
+          .from('edition_contributions')
+          .select('id,amount_cents,paid_at,updated_at,payment_intent_id')
+          .eq('expense_id', expenseId)
+          .eq('user_id', me)
+          .eq('status', 'paid')
+          .order('paid_at', ascending: true),
+    );
+  }
+
+  /// Título de la edición, para la cabecera del recibo. Solo lectura.
+  Future<String?> editionTitle(String editionId) async {
+    final row = await db
+        .from('festival_editions')
+        .select('title')
+        .eq('id', editionId)
+        .maybeSingle();
+    final title = row?['title'];
+    return title is String ? title : null;
+  }
+
   Future<String> createCheckout({
     required String editionId,
     required String expenseId,

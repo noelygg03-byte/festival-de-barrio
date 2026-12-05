@@ -39,6 +39,8 @@ dependencies:
   intl: ^0.20.3
   url_launcher: ^6.3.3
   google_fonts: ^9.0.0
+  pdf: ^3.13.1
+  printing: ^5.15.1
 
 dev_dependencies:
   flutter_test:
@@ -63,6 +65,9 @@ flutter:
     - assets/images/Festival de Barrio en el parque.png
     - assets/images/Festival de Barrio en el parque - sin noria.png
     - assets/images/Mercado vecinal con música y color.png
+    # Letra del recibo en PDF (la misma de la app), sin depender de internet.
+    - assets/fonts/Nunito-Regular.ttf
+    - assets/fonts/Nunito-ExtraBold.ttf
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
