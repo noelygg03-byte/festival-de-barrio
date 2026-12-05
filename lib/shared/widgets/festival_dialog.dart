@@ -15,6 +15,7 @@ class FestivalDialog extends StatelessWidget {
     required this.icon,
     this.content,
     this.actions = const [],
+    this.footer,
     this.danger = false,
     super.key,
   });
@@ -23,6 +24,11 @@ class FestivalDialog extends StatelessWidget {
   final IconData icon;
   final Widget? content;
   final List<Widget> actions;
+
+  /// Franja fija entre el contenido y los botones (no se desplaza con el
+  /// contenido). Sirve para avisos que deben verse siempre al pulsar un
+  /// botón, como un error al guardar.
+  final Widget? footer;
   final bool danger;
 
   static const _dangerColors = [Color(0xFF8E1B1B), Color(0xFFC0392B)];
@@ -107,6 +113,13 @@ class FestivalDialog extends StatelessWidget {
                     ),
                   ),
                 ),
+              ),
+            if (footer != null)
+              Padding(
+                padding: phone
+                    ? const EdgeInsets.fromLTRB(18, 8, 18, 0)
+                    : const EdgeInsets.fromLTRB(24, 10, 24, 0),
+                child: footer,
               ),
             if (actions.isNotEmpty)
               Padding(

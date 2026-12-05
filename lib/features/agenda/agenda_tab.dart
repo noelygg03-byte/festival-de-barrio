@@ -546,43 +546,47 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
                         ),
                       ),
                     ],
-                    if (saveError != null) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFE9E5),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFE5A79C)),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Icon(
-                              Icons.event_busy_rounded,
-                              color: Color(0xFFC64F45),
-                              size: 20,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                saveError!,
-                                style: const TextStyle(
-                                  color: Color(0xFF7A2A22),
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),
             ),
           ),
+          // El aviso va fijo encima de los botones: se ve siempre al pulsar
+          // Guardar, sin tener que bajar hasta el final del formulario.
+          footer: saveError == null
+              ? null
+              : Semantics(
+                  liveRegion: true,
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFE9E5),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE5A79C)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.event_busy_rounded,
+                          color: Color(0xFFC64F45),
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            saveError!,
+                            style: const TextStyle(
+                              color: Color(0xFF7A2A22),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
