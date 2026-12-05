@@ -911,14 +911,17 @@ class _EditionsPageState extends State<EditionsPage> {
               // La portada "vuela" hasta la cabecera al abrir la edición.
               Hero(
                 tag: editionHeroTag(item),
-                child: title == 'Feria del Caballo 2027'
+                // Las ediciones con foto propia (Feria, MotoGP) la muestran;
+                // el resto, el icono.
+                child: editionCoverIsPhoto(item)
                     ? ClipRRect(
                         borderRadius: BorderRadius.circular(14),
                         child: Image.asset(
-                          'assets/images/feria_caballo_2027.jpg',
+                          editionCoverAsset(item),
                           width: imageSize,
                           height: imageHeight,
                           fit: BoxFit.cover,
+                          alignment: editionCoverAlignment(item),
                         ),
                       )
                     : Container(

@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../shared/edition_banner_layout.dart';
+import '../../shared/edition_cover.dart';
 import '../../shared/format.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/skeleton.dart';
@@ -341,9 +342,16 @@ class _DocumentsTabState extends State<DocumentsTab> {
         : start.year == end.year
         ? '${shortDateFormat.format(start)} – ${dateFormat.format(end)}'
         : '${dateFormat.format(start)} – ${dateFormat.format(end)}';
-    final imagePath = title == 'Feria del Caballo 2027'
-        ? 'assets/images/feria_caballo_2027.jpg'
+    // Misma foto de portada que la cabecera de la edición (Feria, MotoGP);
+    // si no tiene, la ilustración del festival.
+    final hasPhoto = editionCoverIsPhoto(widget.edition);
+    final imagePath = hasPhoto
+        ? editionCoverAsset(widget.edition)
         : 'assets/images/Festival de barrio bajo cielo abierto.png';
+    // La Feria se ve centrada, como hasta ahora; MotoGP, con su encuadre.
+    final imageAlignment = imagePath.contains('motogp')
+        ? editionCoverAlignment(widget.edition)
+        : Alignment.center;
 
     return Center(
       child: ConstrainedBox(
@@ -359,7 +367,11 @@ class _DocumentsTabState extends State<DocumentsTab> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.asset(imagePath, fit: BoxFit.cover),
+                    Image.asset(
+                      imagePath,
+                      fit: BoxFit.cover,
+                      alignment: imageAlignment,
+                    ),
                     DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
