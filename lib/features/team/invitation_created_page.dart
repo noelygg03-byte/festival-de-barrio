@@ -159,8 +159,8 @@ class _InvitationCreatedPageState extends State<InvitationCreatedPage> {
         _header(phone),
         Padding(
           padding: phone
-              ? const EdgeInsets.fromLTRB(18, 18, 18, 20)
-              : const EdgeInsets.fromLTRB(26, 24, 26, 26),
+              ? const EdgeInsets.fromLTRB(16, 14, 16, 16)
+              : const EdgeInsets.fromLTRB(22, 18, 22, 20),
           child: DefaultTextStyle.merge(
             style: const TextStyle(color: AppColors.ink),
             child: Column(
@@ -168,81 +168,31 @@ class _InvitationCreatedPageState extends State<InvitationCreatedPage> {
               children: [
                 if (_status != null) ...[
                   _emailStatus(),
-                  SizedBox(height: phone ? 16 : 20),
+                  const SizedBox(height: 12),
                 ],
-                _detail(
-                  icon: Icons.alternate_email_rounded,
-                  label: 'Correo electrónico',
-                  child: Text(
-                    widget.email,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                _detail(
-                  icon: _editor
-                      ? Icons.edit_note_rounded
-                      : Icons.visibility_outlined,
-                  label: 'Permiso',
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.mint,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          _editor ? 'Editor' : 'Lector',
-                          style: const TextStyle(
-                            color: AppColors.greenDeep,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _editor
-                            ? 'Puede consultar y colaborar en la edición.'
-                            : 'Puede consultar la edición, pero no '
-                                  'modificarla.',
-                        style: const TextStyle(
-                          color: AppColors.inkSoft,
-                          fontSize: 13.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: phone ? 18 : 22),
+                _recipient(),
+                const SizedBox(height: 12),
                 _codeBox(phone),
-                const SizedBox(height: 10),
-                const Text(
-                  'Caduca en 7 días. La persona invitada lo introduce desde '
-                  '«Mis ediciones» › «Aceptar invitación».',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.inkSoft, fontSize: 13),
-                ),
-                SizedBox(height: phone ? 18 : 22),
-                OutlinedButton.icon(
-                  onPressed: _copy,
-                  style: _buttonStyle(phone, outlined: true),
-                  icon: Icon(Icons.copy_rounded, size: phone ? 20 : 22),
-                  label: const Text('Copiar código'),
-                ),
-                const SizedBox(height: 10),
-                FilledButton(
-                  onPressed: () => Navigator.pop(context),
-                  style: _buttonStyle(phone),
-                  child: const Text('Volver al equipo'),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _copy,
+                        style: _buttonStyle(phone, outlined: true),
+                        icon: Icon(Icons.copy_rounded, size: phone ? 20 : 22),
+                        label: const Text('Copiar'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () => Navigator.pop(context),
+                        style: _buttonStyle(phone),
+                        child: const Text('Volver al equipo'),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -255,9 +205,9 @@ class _InvitationCreatedPageState extends State<InvitationCreatedPage> {
   ButtonStyle _buttonStyle(bool phone, {bool outlined = false}) {
     final height = phone ? 42.0 : 48.0;
     return ButtonStyle(
-      minimumSize: WidgetStatePropertyAll(Size(double.infinity, height)),
+      minimumSize: WidgetStatePropertyAll(Size(0, height)),
       padding: WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: phone ? 26 : 28),
+        EdgeInsets.symmetric(horizontal: phone ? 14 : 28),
       ),
       shape: WidgetStatePropertyAll(
         RoundedRectangleBorder(
@@ -296,7 +246,7 @@ class _InvitationCreatedPageState extends State<InvitationCreatedPage> {
           child: IgnorePointer(
             child: AnimatedBunting(
               flagCount: 13,
-              height: 20,
+              height: 18,
               sag: 0.4,
               opacity: 0.9,
               swayCycles: 1,
@@ -305,48 +255,51 @@ class _InvitationCreatedPageState extends State<InvitationCreatedPage> {
         ),
         Padding(
           padding: phone
-              ? const EdgeInsets.fromLTRB(18, 30, 18, 20)
-              : const EdgeInsets.fromLTRB(26, 36, 26, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+              ? const EdgeInsets.fromLTRB(18, 24, 18, 14)
+              : const EdgeInsets.fromLTRB(22, 28, 22, 16),
+          child: Row(
             children: [
-              Center(
-                child: Container(
-                  width: phone ? 56 : 64,
-                  height: phone ? 56 : 64,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.18),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.35),
-                    ),
-                  ),
-                  child: Icon(
-                    Icons.mark_email_read_outlined,
-                    color: Colors.white,
-                    size: phone ? 28 : 32,
+              Container(
+                width: phone ? 40 : 44,
+                height: phone ? 40 : 44,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.18),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.35),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                '¡Invitación lista!',
-                textAlign: TextAlign.center,
-                style: TextStyle(
+                child: Icon(
+                  Icons.mark_email_read_outlined,
                   color: Colors.white,
-                  fontSize: phone ? 21 : 24,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.3,
+                  size: phone ? 20 : 22,
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                'Comparte el código con la persona invitada.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  fontSize: phone ? 13.5 : 14.5,
-                  fontWeight: FontWeight.w600,
+              SizedBox(width: phone ? 12 : 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '¡Invitación lista!',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: phone ? 18 : 20,
+                        height: 1.15,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Comparte el código con la persona invitada.',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.85),
+                        fontSize: phone ? 12.5 : 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -385,15 +338,14 @@ class _InvitationCreatedPageState extends State<InvitationCreatedPage> {
         const Color(0xFFF0CF85),
         const Color(0xFF7A4B00),
         Icons.warning_amber_rounded,
-        'No se pudo enviar el correo. Copia el código y compártelo tú, '
-            'o vuelve a intentarlo.',
+        'No se pudo enviar el correo. Comparte tú el código.',
       ),
     };
     return Semantics(
       liveRegion: true,
       child: AnimatedContainer(
         duration: AppMotion.fast,
-        padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+        padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(16),
@@ -432,12 +384,8 @@ class _InvitationCreatedPageState extends State<InvitationCreatedPage> {
     );
   }
 
-  Widget _detail({
-    required IconData icon,
-    required String label,
-    required Widget child,
-  }) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
+  /// Para quién es la invitación y con qué permiso, en una sola fila.
+  Widget _recipient() => Row(
     children: [
       Container(
         width: 38,
@@ -446,24 +394,53 @@ class _InvitationCreatedPageState extends State<InvitationCreatedPage> {
           color: AppColors.field,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(icon, color: AppColors.greenDeep, size: 20),
+        child: const Icon(
+          Icons.alternate_email_rounded,
+          color: AppColors.greenDeep,
+          size: 20,
+        ),
       ),
       const SizedBox(width: 12),
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              label,
-              style: const TextStyle(
-                color: AppColors.inkSoft,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w800,
+            // Un correo largo se encoge un poco en vez de cortarse.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                widget.email,
+                maxLines: 1,
+                style: const TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
-            const SizedBox(height: 2),
-            child,
+            Text(
+              _editor
+                  ? 'Puede consultar y colaborar.'
+                  : 'Solo puede consultar.',
+              style: const TextStyle(color: AppColors.inkSoft, fontSize: 12.5),
+            ),
           ],
+        ),
+      ),
+      const SizedBox(width: 8),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        decoration: BoxDecoration(
+          color: AppColors.mint,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          _editor ? 'Editor' : 'Lector',
+          style: const TextStyle(
+            color: AppColors.greenDeep,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w900,
+          ),
         ),
       ),
     ],
@@ -471,11 +448,11 @@ class _InvitationCreatedPageState extends State<InvitationCreatedPage> {
 
   /// El código, en un recuadro crema con borde de color, como en el correo.
   Widget _codeBox(bool phone) => Container(
-    padding: EdgeInsets.fromLTRB(16, phone ? 12 : 14, 16, phone ? 14 : 16),
+    padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
     decoration: BoxDecoration(
       color: AppColors.paper,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: AppColors.flagYellow, width: 2),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: AppColors.flagYellow, width: 1.5),
     ),
     child: Column(
       children: [
@@ -483,12 +460,12 @@ class _InvitationCreatedPageState extends State<InvitationCreatedPage> {
           'CÓDIGO DE INVITACIÓN',
           style: TextStyle(
             color: AppColors.flagOrange,
-            fontSize: 11.5,
-            letterSpacing: 1.4,
+            fontSize: 10.5,
+            letterSpacing: 1.3,
             fontWeight: FontWeight.w900,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         SelectableText(
           widget.token,
           textAlign: TextAlign.center,
@@ -496,11 +473,17 @@ class _InvitationCreatedPageState extends State<InvitationCreatedPage> {
             color: AppColors.ink,
             fontFamily: 'monospace',
             fontFamilyFallback: const ['Courier New', 'Courier'],
-            fontSize: phone ? 15 : 17,
-            height: 1.45,
-            letterSpacing: 1.2,
+            fontSize: phone ? 12.5 : 13.5,
+            height: 1.35,
             fontWeight: FontWeight.w700,
           ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Caduca en 7 días · se introduce en «Mis ediciones» › '
+          '«Aceptar invitación».',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.inkSoft, fontSize: 11.5),
         ),
       ],
     ),
