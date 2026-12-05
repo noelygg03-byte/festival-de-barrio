@@ -421,14 +421,14 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
                           child: TextButton.icon(
                             icon: const Icon(Icons.schedule),
                             label: Text(
-                              'Inicio ${start.format(dialogContext)}',
+                              'Inicio ${_clock(start)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                             onPressed: () async {
-                              final value = await showTimePicker(
-                                context: dialogContext,
-                                initialTime: start,
+                              final value = await _pickTime(
+                                dialogContext,
+                                start,
                               );
                               if (value != null) update(() => start = value);
                             },
@@ -441,14 +441,14 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
                             label: Text(
                               end == null
                                   ? 'Sin hora de fin'
-                                  : 'Fin ${end!.format(dialogContext)}',
+                                  : 'Fin ${_clock(end!)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                             onPressed: () async {
-                              final value = await showTimePicker(
-                                context: dialogContext,
-                                initialTime: end ?? start,
+                              final value = await _pickTime(
+                                dialogContext,
+                                end ?? start,
                               );
                               if (value != null) update(() => end = value);
                             },
@@ -660,6 +660,28 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
     );
     if (ok == true) await load();
   }
+
+  /// Selector de hora en formato de 24 horas (13:00, no 1:00 PM) y con los
+  /// textos en español.
+  Future<TimeOfDay?> _pickTime(BuildContext context, TimeOfDay initial) =>
+      showTimePicker(
+        context: context,
+        initialTime: initial,
+        helpText: 'Elige la hora',
+        cancelText: 'Cancelar',
+        confirmText: 'Aceptar',
+        hourLabelText: 'Hora',
+        minuteLabelText: 'Minutos',
+        errorInvalidText: 'Hora no válida',
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+          child: child!,
+        ),
+      );
+
+  /// Hora en formato de 24 horas: «13:00».
+  String _clock(TimeOfDay value) =>
+      '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
 
   String _time(TimeOfDay value) =>
       '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}:00';
