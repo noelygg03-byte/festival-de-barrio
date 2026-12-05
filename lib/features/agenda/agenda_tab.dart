@@ -9,8 +9,10 @@ import '../editions/edition_countdown.dart';
 import '../../shared/widgets/staggered_entrance.dart';
 import '../../shared/widgets/festival_dialog.dart';
 import '../../shared/widgets/workspace_insets.dart';
+import 'agenda_cache.dart';
 import 'agenda_permissions.dart';
 import 'agenda_repository.dart';
+import 'agenda_sync_status.dart';
 
 const agendaCategoryLabels = {
   'official_event': 'Acto oficial',
@@ -92,13 +94,28 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
   List<Map<String, dynamic>> rows = [];
   bool loading = true;
   String? error;
+
+  /// Copia de la agenda en el dispositivo, para consultarla sin conexión.
+  /// Solo se crea al cargar de verdad (no en los tests con initialRows).
+  late final cache = AgendaCache();
+
+  /// Cuándo se descargó la agenda por última vez (null si nunca).
+  DateTime? syncedAt;
+
+  /// No se pudo descargar: se está viendo la copia guardada.
+  bool offline = false;
+  bool retrying = false;
   late DateTime selectedDate;
   String get category => widget.selectedCategory ?? 'all';
-  bool get canEdit => AgendaPermissions.canEditActivities(
-    role: widget.role,
-    archived: widget.edition['archived_at'] != null,
-  );
+  // Sin conexión no se puede guardar nada: se ocultan añadir y editar.
+  bool get canEdit =>
+      !offline &&
+      AgendaPermissions.canEditActivities(
+        role: widget.role,
+        archived: widget.edition['archived_at'] != null,
+      );
   bool canManage(Map<String, dynamic> activity) =>
+      !offline &&
       AgendaPermissions.canManageActivity(
         role: widget.role,
         archived: widget.edition['archived_at'] != null,
@@ -131,6 +148,7 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
       loading = false;
       return;
     }
+    _restoreSaved();
     load();
     channel = db
         .channel('agenda-$id')
@@ -150,7 +168,26 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
               status == RealtimeSubscribeStatus.timedOut) {
             load();
           }
+          // Al volver la conexión, el canal se suscribe otra vez: se
+          // descarga la agenda y desaparece el aviso de «Sin conexión».
+          if (status == RealtimeSubscribeStatus.subscribed && offline) {
+            load();
+          }
         });
+  }
+
+  /// Mientras llega la agenda del servidor, se enseña la guardada.
+  Future<void> _restoreSaved() async {
+    final userId = db.auth.currentUser?.id;
+    if (userId == null) return;
+    final saved = await cache.read(userId: userId, editionId: id);
+    // Si ya llegó la del servidor (o ya se mostró la copia), no se pisa.
+    if (saved == null || !mounted || syncedAt != null) return;
+    setState(() {
+      rows = saved.rows;
+      syncedAt = saved.syncedAt;
+      loading = false;
+    });
   }
 
   @override
@@ -200,22 +237,54 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
     });
   }
 
-  Future<void> load() async {
+  Future<void> load({bool manual = false}) async {
     if (widget.initialRows != null) return;
+    if (manual && mounted) setState(() => retrying = true);
     try {
       final result = await repo.list(id);
+      final now = DateTime.now();
       if (mounted) {
         setState(() {
           rows = result;
           loading = false;
           error = null;
+          offline = false;
+          retrying = false;
+          syncedAt = now;
         });
       }
+      final userId = db.auth.currentUser?.id;
+      if (userId != null) {
+        await cache.write(
+          userId: userId,
+          editionId: id,
+          rows: result,
+          syncedAt: now,
+        );
+      }
     } catch (e) {
+      // Sin conexión: si hay una agenda guardada, se sigue viendo esa.
+      CachedAgenda? saved;
+      if (syncedAt == null) {
+        final userId = db.auth.currentUser?.id;
+        if (userId != null) {
+          saved = await cache.read(userId: userId, editionId: id);
+        }
+      }
       if (mounted) {
         setState(() {
           loading = false;
-          error = e.toString();
+          retrying = false;
+          if (saved != null) {
+            rows = saved.rows;
+            syncedAt = saved.syncedAt;
+          }
+          if (syncedAt != null) {
+            offline = true;
+            error = null;
+          } else {
+            error = e.toString();
+          }
         });
       }
     }
@@ -453,6 +522,15 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
                           if (WorkspaceInsets.hasHeader(context)) ...[
                             EditionCountdownCard(edition: widget.edition),
                             SizedBox(height: _phone ? 12 : 18),
+                          ],
+                          if (syncedAt != null) ...[
+                            AgendaSyncStatus(
+                              syncedAt: syncedAt!,
+                              offline: offline,
+                              retrying: retrying,
+                              onRetry: () => load(manual: true),
+                            ),
+                            SizedBox(height: _phone ? 10 : 14),
                           ],
                           _buildDateSelector(),
                           SizedBox(height: _phone ? 14 : 20),
