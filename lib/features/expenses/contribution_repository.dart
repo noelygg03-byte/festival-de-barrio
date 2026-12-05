@@ -34,6 +34,28 @@ class ContributionRepository {
     return paid;
   }
 
+  /// Lo que los demás ya han pagado con Stripe en cada gasto de la edición
+  /// (id del gasto → céntimos), sin contar a la persona actual. Sirve para
+  /// que quien adelantó un gasto vea lo que lleva recibido. Solo lectura.
+  Future<Map<String, int>> othersPaidByExpense(String editionId) async {
+    final me = db.auth.currentUser?.id;
+    if (me == null) return {};
+    final rows = await db
+        .from('edition_contributions')
+        .select('expense_id,user_id,amount_cents')
+        .eq('edition_id', editionId)
+        .eq('status', 'paid');
+    final paid = <String, int>{};
+    for (final row in List<Map<String, dynamic>>.from(rows)) {
+      final expenseId = row['expense_id'];
+      if (expenseId is! String || row['user_id'] == me) continue;
+      paid[expenseId] =
+          (paid[expenseId] ?? 0) +
+          ((row['amount_cents'] as num?)?.toInt() ?? 0);
+    }
+    return paid;
+  }
+
   /// Lo que cada persona ya ha pagado con Stripe en un gasto (id de la
   /// persona → céntimos). Solo lectura.
   Future<Map<String, int>> paidForExpense(String expenseId) async {

@@ -61,6 +61,9 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
   /// vuelve a pedir.
   Map<String, int> myPaidByExpense = {};
 
+  /// Lo que los demás ya pagaron en cada gasto (para quien lo adelantó).
+  Map<String, int> othersPaidByExpense = {};
+
   /// Escucha los pagos con Stripe de la edición en directo (como la Agenda
   /// con las actividades): si alguien paga, el saldo se actualiza solo.
   RealtimeChannel? paymentsChannel;
@@ -157,10 +160,22 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
       if (mounted) setState(() => splitsByExpense = {});
     }
     try {
-      final paid = await ContributionRepository(db).myPaidByExpense(id);
-      if (mounted) setState(() => myPaidByExpense = paid);
+      final contributions = ContributionRepository(db);
+      final paid = await contributions.myPaidByExpense(id);
+      final others = await contributions.othersPaidByExpense(id);
+      if (mounted) {
+        setState(() {
+          myPaidByExpense = paid;
+          othersPaidByExpense = others;
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => myPaidByExpense = {});
+      if (mounted) {
+        setState(() {
+          myPaidByExpense = {};
+          othersPaidByExpense = {};
+        });
+      }
     }
   }
 
@@ -231,6 +246,29 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
       ));
     }
     return pending;
+  }
+
+  /// Gastos que adelantó quien mira y que los demás aún no le han pagado
+  /// del todo: cuánto le deben y cuánto lleva recibido.
+  List<({Map<String, dynamic> expense, int owed, int received})>
+  _myReceivables() {
+    final me = db.auth.currentUser?.id;
+    if (me == null) return const [];
+    final result = <({Map<String, dynamic> expense, int owed, int received})>[];
+    for (final expense in rows) {
+      if (expense['paid_by'] != me) continue;
+      final splits = splitsByExpense[expense['id']] ?? const [];
+      final owed = splits
+          .where((s) => s['user_id'] != me)
+          .fold<int>(0, (sum, s) => sum + (s['amount_cents'] as int? ?? 0));
+      if (owed <= 0) continue;
+      final received = (othersPaidByExpense[expense['id']] ?? 0).clamp(0, owed);
+      // Cuando ya lo ha recibido todo, el aviso desaparece (el detalle
+      // sigue en el balance del gasto).
+      if (received >= owed) continue;
+      result.add((expense: expense, owed: owed, received: received));
+    }
+    return result;
   }
 
   Future<void> load({bool force = false}) async {
@@ -685,6 +723,9 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
             })
           >[]
         : _myPendingShares();
+    final receivables = loading || error != null
+        ? const <({Map<String, dynamic> expense, int owed, int received})>[]
+        : _myReceivables();
     final pad = MediaQuery.sizeOf(context).width > 900 ? 28.0 : 16.0;
     // En el móvil todo va algo más compacto, como en la agenda.
     final phone = _phone;
@@ -962,6 +1003,11 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
                     },
                   ),
                 // Lo que le toca pagar a quien mira, con su botón de Stripe.
+                // Lo que le deben a quien mira por gastos que adelantó.
+                for (final item in receivables) ...[
+                  SizedBox(height: phone ? 12 : 14),
+                  _receivableCard(item),
+                ],
                 for (final item in pending) ...[
                   SizedBox(height: phone ? 12 : 14),
                   _balanceCard(item),
@@ -1094,6 +1140,97 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
       button: true,
       selected: selected,
       child: GestureDetector(onTap: onTap, child: content),
+    );
+  }
+
+  /// Tarjeta de lo que le deben a quien mira: cuánto le deben, cuánto lleva
+  /// recibido con Stripe y cuánto falta.
+  Widget _receivableCard(
+    ({Map<String, dynamic> expense, int owed, int received}) item,
+  ) {
+    final title = (item.expense['title'] as String? ?? 'gasto').toLowerCase();
+    final phone = _phone;
+    final missing = item.owed - item.received;
+    const green = Color(0xFF16834A);
+    return Container(
+      padding: EdgeInsets.all(phone ? 12 : 16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE9F7EC),
+        borderRadius: BorderRadius.circular(phone ? 18 : 24),
+        border: Border.all(color: green.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: phone ? 34 : 42,
+            height: phone ? 34 : 42,
+            decoration: const BoxDecoration(
+              color: green,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.savings_outlined,
+              color: Colors.white,
+              size: phone ? 18 : 22,
+            ),
+          ),
+          SizedBox(width: phone ? 10 : 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Te deben ${euro(item.owed)} de $title',
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: phone ? 13.5 : 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      const TextSpan(text: 'Has recibido '),
+                      TextSpan(
+                        text: euro(item.received),
+                        style: const TextStyle(
+                          color: green,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const TextSpan(text: ' · Faltan '),
+                      TextSpan(
+                        text: euro(missing),
+                        style: const TextStyle(
+                          color: Color(0xFFC64F45),
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: phone ? 12.5 : 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                SizedBox(height: phone ? 8 : 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: item.received / item.owed,
+                    minHeight: 6,
+                    backgroundColor: green.withValues(alpha: 0.15),
+                    color: green,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 

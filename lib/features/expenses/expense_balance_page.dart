@@ -608,6 +608,15 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage>
         : receivables.isEmpty
         ? 'No hay saldo pendiente'
         : 'Total que se debe recibir: ${euro(totalToReceive)}';
+    // Lo que ya han pagado los demás con Stripe: lo que lleva recibido.
+    final receiverIds = receivables.map((row) => row.userId).toSet();
+    final received = paidByUser.entries
+        .where((entry) => !receiverIds.contains(entry.key))
+        .fold<int>(0, (sum, entry) => sum + entry.value)
+        .clamp(0, totalToReceive);
+    final missing = totalToReceive - received;
+    final showProgress = totalToReceive > 0;
+    final complete = showProgress && missing == 0;
     // Mismo estilo que el cuadro de saldo de la pestaña Gastos.
     return Container(
       padding: const EdgeInsets.all(14),
@@ -617,28 +626,90 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage>
         border: Border.all(color: AppColors.mustard.withValues(alpha: 0.6)),
       ),
       child: Row(
+        crossAxisAlignment: showProgress
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.center,
         children: [
           Container(
             width: 40,
             height: 40,
-            decoration: const BoxDecoration(
-              color: AppColors.mustard,
+            decoration: BoxDecoration(
+              color: complete ? const Color(0xFF16834A) : AppColors.mustard,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.payments_outlined,
+            child: Icon(
+              complete ? Icons.check_rounded : Icons.payments_outlined,
               color: Colors.white,
               size: 21,
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              result,
-              style: const TextStyle(
-                color: AppColors.ink,
-                fontWeight: FontWeight.w800,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  result,
+                  style: const TextStyle(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (showProgress) ...[
+                  const SizedBox(height: 4),
+                  // Cuánto lleva recibido y cuánto falta.
+                  Text.rich(
+                    TextSpan(
+                      children: complete
+                          ? [
+                              const TextSpan(text: 'Ya lo ha recibido todo '),
+                              TextSpan(
+                                text: euro(received),
+                                style: const TextStyle(
+                                  color: Color(0xFF16834A),
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ]
+                          : [
+                              const TextSpan(text: 'Ha recibido '),
+                              TextSpan(
+                                text: euro(received),
+                                style: const TextStyle(
+                                  color: Color(0xFF16834A),
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              const TextSpan(text: ' · Faltan '),
+                              TextSpan(
+                                text: euro(missing),
+                                style: const TextStyle(
+                                  color: Color(0xFFC64F45),
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ],
+                    ),
+                    style: const TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: received / totalToReceive,
+                      minHeight: 6,
+                      backgroundColor: AppColors.mustard.withValues(
+                        alpha: 0.25,
+                      ),
+                      color: const Color(0xFF16834A),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ],
