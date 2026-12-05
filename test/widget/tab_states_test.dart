@@ -541,6 +541,12 @@ void main() {
   testWidgets(
     'El detalle de un gasto muestra el balance de sus participantes',
     (tester) async {
+      // El fondo de noche se anima sin fin; quieto, pumpAndSettle termina.
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
       final expense = <String, dynamic>{
         'id': '00000000-0000-0000-0000-000000000030',
         'title': 'Alquiler de equipo',
@@ -582,6 +588,10 @@ void main() {
   testWidgets('El balance por gasto no desborda en móvil ni escritorio', (
     tester,
   ) async {
+    // El fondo de noche se anima sin fin; quieto, pumpAndSettle termina.
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     const expense = <String, dynamic>{

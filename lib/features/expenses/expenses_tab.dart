@@ -1124,12 +1124,27 @@ class _ExpensesTabState extends State<ExpensesTab> {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Tu parte de $title: ${euro(item.share)}',
+                    const SizedBox(height: 4),
+                    // Lo que le toca pagar a quien ha iniciado sesión, bien
+                    // visible: importe en negrita y en el rojo de «Debe pagar».
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          const TextSpan(text: 'Te toca pagar '),
+                          TextSpan(
+                            text: euro(item.share),
+                            style: const TextStyle(
+                              color: Color(0xFFC64F45),
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          TextSpan(text: ' de $title'),
+                        ],
+                      ),
                       style: TextStyle(
-                        color: AppColors.inkSoft,
-                        fontSize: phone ? 11.5 : 13,
+                        color: AppColors.ink,
+                        fontSize: phone ? 12.5 : 14,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],

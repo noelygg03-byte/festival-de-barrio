@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../shared/design/tokens.dart';
 import '../../shared/format.dart';
+import '../../shared/widgets/night_background.dart';
+import '../editions/edition_header.dart' show HeaderIconButton;
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/staggered_entrance.dart';
 import 'expense_category_icon.dart';
@@ -147,121 +150,209 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage> {
       (sum, row) => sum + row.balanceCents,
     );
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF9F5E9),
-      appBar: AppBar(
-        title: const Text('Balance'),
-        backgroundColor: const Color(0xFFF9F5E9),
-        surfaceTintColor: Colors.transparent,
-      ),
-      body: loading
-          ? const SingleChildScrollView(
-              padding: EdgeInsets.all(16),
-              child: SkeletonList(count: 5),
-            )
-          : error != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  'No se pudo cargar el balance.\n$error',
-                  textAlign: TextAlign.center,
-                ),
+    final phone = MediaQuery.sizeOf(context).width < 600;
+    final Widget body;
+    if (loading) {
+      body = const SingleChildScrollView(
+        padding: EdgeInsets.all(16),
+        child: SkeletonList(count: 5),
+      );
+    } else if (error != null) {
+      body = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            'No se pudo cargar el balance.\n$error',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.onNight),
+          ),
+        ),
+      );
+    } else {
+      body = LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            constraints.maxWidth >= 700 ? 24 : 16,
+            8,
+            constraints.maxWidth >= 700 ? 24 : 16,
+            28,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _expenseCard(expense),
+                  SizedBox(height: phone ? 18 : 22),
+                  _sectionTitle('Pagado por', Icons.payments_outlined),
+                  _payerCard(payerName, expense['amount_cents'] as int),
+                  SizedBox(height: phone ? 18 : 22),
+                  _sectionTitle('Reparto del gasto', Icons.group_outlined),
+                  ...rows.indexed.map(
+                    (entry) => StaggeredEntrance(
+                      index: entry.$1,
+                      child: _participantCard(entry.$2),
+                    ),
+                  ),
+                  SizedBox(height: phone ? 10 : 14),
+                  _sectionTitle('Resultado', Icons.flag_outlined),
+                  _resultCard(receivables, totalToReceive),
+                ],
               ),
-            )
-          : LayoutBuilder(
-              builder: (context, constraints) => SingleChildScrollView(
-                padding: EdgeInsets.symmetric(
-                  horizontal: constraints.maxWidth >= 700 ? 24 : 16,
-                  vertical: 20,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 620),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Mismo fondo de noche de feria que el resto de la edición.
+    return Scaffold(
+      backgroundColor: AppColors.nightMid,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const NightBackground(),
+          SafeArea(
+            child: OnNight(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      phone ? 12 : 20,
+                      phone ? 10 : 14,
+                      phone ? 12 : 20,
+                      phone ? 8 : 12,
+                    ),
+                    child: Row(
                       children: [
-                        _expenseCard(expense),
-                        const SizedBox(height: 20),
-                        _sectionTitle('Pagado por'),
-                        _payerCard(payerName, expense['amount_cents'] as int),
-                        const SizedBox(height: 20),
-                        _sectionTitle('Reparto del gasto'),
-                        ...rows.indexed.map(
-                          (entry) => StaggeredEntrance(
-                            index: entry.$1,
-                            child: _participantCard(entry.$2),
+                        HeaderIconButton(
+                          icon: Icons.arrow_back_rounded,
+                          tooltip: 'Volver',
+                          onPressed: () => Navigator.maybePop(context),
+                        ),
+                        SizedBox(width: phone ? 12 : 14),
+                        Expanded(
+                          child: Text(
+                            'Balance',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: AppColors.onNight,
+                              fontSize: phone ? 22 : 26,
+                              letterSpacing: -0.3,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 12),
-                        _sectionTitle('Resultado'),
-                        _resultCard(receivables, totalToReceive),
                       ],
                     ),
                   ),
-                ),
+                  Expanded(child: body),
+                ],
               ),
             ),
-    );
-  }
-
-  Widget _expenseCard(Map<String, dynamic> expense) => Card(
-    color: const Color(0xFFE5F8E8),
-    elevation: 0,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          Hero(
-            tag: expenseHeroTag(expense['id']),
-            child: CircleAvatar(
-              backgroundColor: Colors.white,
-              child: ExpenseCategoryIcon(expense['category'] as String?),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  expense['title'] as String? ?? 'Gasto',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-                Text(
-                  dateLabel(expense['expense_date'] as String),
-                  style: const TextStyle(
-                    color: Color(0xFF57675B),
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            euro(expense['amount_cents'] as int),
-            style: const TextStyle(fontWeight: FontWeight.w800),
           ),
         ],
       ),
+    );
+  }
+
+  /// Cabecera del gasto: tarjeta verde, como las cabeceras de los diálogos.
+  Widget _expenseCard(Map<String, dynamic> expense) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(22),
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [AppColors.greenDeep, AppColors.green],
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.22),
+          blurRadius: 20,
+          offset: const Offset(0, 8),
+        ),
+      ],
+    ),
+    child: Row(
+      children: [
+        Hero(
+          tag: expenseHeroTag(expense['id']),
+          child: CircleAvatar(
+            radius: 22,
+            backgroundColor: Colors.white,
+            child: ExpenseCategoryIcon(expense['category'] as String?),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                expense['title'] as String? ?? 'Gasto',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                dateLabel(expense['expense_date'] as String),
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.8),
+                  fontSize: 12.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          euro(expense['amount_cents'] as int),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      ],
     ),
   );
 
-  Widget _sectionTitle(String title) => Padding(
+  Widget _sectionTitle(String title, IconData icon) => Padding(
     padding: const EdgeInsets.only(left: 4, bottom: 8),
-    child: Text(
-      title,
-      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+    child: Row(
+      children: [
+        Icon(icon, size: 18, color: AppColors.mustard),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppColors.onNight,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ],
     ),
   );
 
   Widget _payerCard(String name, int paidCents) => Card(
-    color: Colors.white,
-    elevation: 0,
+    color: const Color(0xFFFFFEFA),
+    elevation: 1,
+    shadowColor: Colors.black.withValues(alpha: .06),
+    margin: EdgeInsets.zero,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     child: Padding(
       padding: const EdgeInsets.all(14),
@@ -309,9 +400,49 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage> {
     final canPay = negative && row.userId == currentUserId;
     final phone = MediaQuery.sizeOf(context).width < 600;
 
+    final payButton = canPay
+        ? SizedBox(
+            height: phone ? 42 : 48,
+            child: FilledButton.icon(
+              onPressed: checkoutBusy ? null : _openCheckout,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.greenDeep,
+                foregroundColor: Colors.white,
+                minimumSize: Size(0, phone ? 42 : 48),
+                padding: EdgeInsets.symmetric(horizontal: phone ? 26 : 28),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(phone ? 21 : 24),
+                ),
+                textStyle: TextStyle(
+                  fontSize: phone ? 14 : 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              icon: checkoutBusy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Icon(Icons.credit_card_rounded, size: phone ? 20 : 22),
+              label: Text(
+                checkoutBusy
+                    ? 'Abriendo Stripe...'
+                    : 'Pagar ${euro(-row.balanceCents)} con Stripe',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          )
+        : null;
+
     return Card(
-      color: Colors.white,
-      elevation: 0,
+      color: const Color(0xFFFFFEFA),
+      elevation: 1,
+      shadowColor: Colors.black.withValues(alpha: .06),
       margin: const EdgeInsets.only(bottom: 8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: Padding(
@@ -367,41 +498,12 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage> {
                 ),
               ],
             ),
-            if (canPay) ...[
+            // El botón va debajo de la fila, centrado (móvil y ordenador).
+            if (payButton != null) ...[
               const SizedBox(height: 12),
-              // Mismo tamaño que el resto de botones: píldora centrada del
-              // ancho de su texto (42 de alto en el móvil, 48 si no).
-              SizedBox(
-                height: phone ? 42 : 48,
-                child: FilledButton.icon(
-                  onPressed: checkoutBusy ? null : _openCheckout,
-                  style: FilledButton.styleFrom(
-                    minimumSize: Size(0, phone ? 42 : 48),
-                    padding: EdgeInsets.symmetric(horizontal: phone ? 26 : 28),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(phone ? 21 : 24),
-                    ),
-                    textStyle: TextStyle(
-                      fontSize: phone ? 14 : 15,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  icon: checkoutBusy
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Icon(Icons.credit_card_rounded, size: phone ? 20 : 22),
-                  label: Text(
-                    checkoutBusy
-                        ? 'Abriendo Stripe...'
-                        : 'Pagar ${euro(-row.balanceCents)} con Stripe',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
+              Center(child: payButton),
+            ],
+            if (canPay) ...[
               if (checkoutError != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -425,28 +527,40 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage> {
         : receivables.isEmpty
         ? 'No hay saldo pendiente'
         : 'Total que se debe recibir: ${euro(totalToReceive)}';
-    return Card(
-      color: const Color(0xFFFFF3CF),
-      elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            const Icon(
-              Icons.monetization_on_rounded,
-              color: Color(0xFFD79A00),
-              size: 32,
+    // Mismo estilo que el cuadro de saldo de la pestaña Gastos.
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF4D6),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.mustard.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(
+              color: AppColors.mustard,
+              shape: BoxShape.circle,
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                result,
-                style: const TextStyle(fontWeight: FontWeight.w800),
+            child: const Icon(
+              Icons.payments_outlined,
+              color: Colors.white,
+              size: 21,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              result,
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w800,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
