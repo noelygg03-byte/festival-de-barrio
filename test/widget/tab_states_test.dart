@@ -61,6 +61,11 @@ void main() {
       find.textContaining('No se pudieron cargar los gastos'),
       findsOneWidget,
     );
+
+    // Gastos escucha los pagos en directo: se cierra y se deja pasar la
+    // desconexión del canal.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 60));
   });
 
   testWidgets('BalanceTab muestra carga y luego error si falla la red', (
@@ -673,6 +678,11 @@ void main() {
       tester.state<NavigatorState>(find.byType(Navigator)).canPop(),
       isTrue,
     );
+
+    // El balance escucha los pagos en directo: se cierra la pantalla y se
+    // deja pasar la desconexión del canal, como en las pruebas de la Agenda.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 60));
   });
 
   testWidgets('DocumentsTab muestra estado vacío', (tester) async {

@@ -12,6 +12,46 @@ class ContributionRepository {
             .eq('edition_id', editionId),
       );
 
+  /// Lo que la persona actual ya ha pagado con Stripe en cada gasto de la
+  /// edición (id del gasto → céntimos). Solo lectura.
+  Future<Map<String, int>> myPaidByExpense(String editionId) async {
+    final me = db.auth.currentUser?.id;
+    if (me == null) return {};
+    final rows = await db
+        .from('edition_contributions')
+        .select('expense_id,amount_cents')
+        .eq('edition_id', editionId)
+        .eq('user_id', me)
+        .eq('status', 'paid');
+    final paid = <String, int>{};
+    for (final row in List<Map<String, dynamic>>.from(rows)) {
+      final expenseId = row['expense_id'];
+      if (expenseId is! String) continue;
+      paid[expenseId] =
+          (paid[expenseId] ?? 0) +
+          ((row['amount_cents'] as num?)?.toInt() ?? 0);
+    }
+    return paid;
+  }
+
+  /// Lo que cada persona ya ha pagado con Stripe en un gasto (id de la
+  /// persona → céntimos). Solo lectura.
+  Future<Map<String, int>> paidForExpense(String expenseId) async {
+    final rows = await db
+        .from('edition_contributions')
+        .select('user_id,amount_cents')
+        .eq('expense_id', expenseId)
+        .eq('status', 'paid');
+    final paid = <String, int>{};
+    for (final row in List<Map<String, dynamic>>.from(rows)) {
+      final userId = row['user_id'];
+      if (userId is! String) continue;
+      paid[userId] =
+          (paid[userId] ?? 0) + ((row['amount_cents'] as num?)?.toInt() ?? 0);
+    }
+    return paid;
+  }
+
   Future<String> createCheckout({
     required String editionId,
     required String expenseId,
@@ -30,4 +70,18 @@ class ContributionRepository {
     }
     return uri.toString();
   }
+}
+
+/// Mensaje legible de un error al abrir el pago: el que manda el servicio
+/// de pago, sin el texto técnico de la excepción.
+String checkoutErrorMessage(Object error) {
+  if (error is FunctionException) {
+    final details = error.details;
+    if (details is Map && details['error'] is String) {
+      return details['error'] as String;
+    }
+    return 'No se pudo iniciar el pago. Inténtalo de nuevo.';
+  }
+  if (error is StateError) return error.message;
+  return 'No se pudo iniciar el pago. Inténtalo de nuevo.';
 }

@@ -41,7 +41,7 @@ class ExpensesTab extends StatefulWidget {
   State<ExpensesTab> createState() => _ExpensesTabState();
 }
 
-class _ExpensesTabState extends State<ExpensesTab> {
+class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
   bool get _phone => MediaQuery.sizeOf(context).width < 600;
 
   late final db = Supabase.instance.client;
@@ -56,6 +56,14 @@ class _ExpensesTabState extends State<ExpensesTab> {
 
   /// Reparto de cada gasto, para saber qué le toca pagar a quien mira.
   Map<String, List<Map<String, dynamic>>> splitsByExpense = {};
+
+  /// Lo que quien mira ya pagó con Stripe en cada gasto: eso ya no se le
+  /// vuelve a pedir.
+  Map<String, int> myPaidByExpense = {};
+
+  /// Escucha los pagos con Stripe de la edición en directo (como la Agenda
+  /// con las actividades): si alguien paga, el saldo se actualiza solo.
+  RealtimeChannel? paymentsChannel;
 
   /// Gasto cuyo pago con Stripe se está abriendo (uno cada vez).
   String? checkoutExpenseId;
@@ -96,6 +104,41 @@ class _ExpensesTabState extends State<ExpensesTab> {
       return;
     }
     load();
+    WidgetsBinding.instance.addObserver(this);
+    paymentsChannel = db
+        .channel('expense-payments-$id')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'edition_contributions',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'edition_id',
+            value: id,
+          ),
+          callback: (_) => _loadSplits(rows),
+        )
+        .subscribe((status, _) {
+          if (status == RealtimeSubscribeStatus.channelError ||
+              status == RealtimeSubscribeStatus.timedOut) {
+            _loadSplits(rows);
+          }
+        });
+  }
+
+  /// Al volver a la app (por ejemplo, desde la página de pago de Stripe)
+  /// se recargan los datos.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    final channel = paymentsChannel;
+    if (channel != null) db.removeChannel(channel);
+    super.dispose();
   }
 
   /// Lee el reparto de cada gasto (mismas lecturas que la pantalla de
@@ -112,6 +155,12 @@ class _ExpensesTabState extends State<ExpensesTab> {
       if (mounted) setState(() => splitsByExpense = Map.fromEntries(entries));
     } catch (_) {
       if (mounted) setState(() => splitsByExpense = {});
+    }
+    try {
+      final paid = await ContributionRepository(db).myPaidByExpense(id);
+      if (mounted) setState(() => myPaidByExpense = paid);
+    } catch (_) {
+      if (mounted) setState(() => myPaidByExpense = {});
     }
   }
 
@@ -134,7 +183,12 @@ class _ExpensesTabState extends State<ExpensesTab> {
       );
       if (!launched) throw StateError('No se pudo abrir Stripe Checkout.');
     } catch (e) {
-      if (mounted) setState(() => checkoutError = '$e');
+      if (mounted) setState(() => checkoutError = checkoutErrorMessage(e));
+      // Si el servidor dice que ya no hay nada pendiente (p. ej. ya se
+      // pagó), se recargan los datos para quitar el aviso.
+      if (e is FunctionException && e.status == 409) {
+        await _loadSplits(rows);
+      }
     } finally {
       if (mounted) setState(() => checkoutExpenseId = null);
     }
@@ -155,9 +209,12 @@ class _ExpensesTabState extends State<ExpensesTab> {
       if (payerId == me) continue;
       final splits = splitsByExpense[expense['id']] ?? const [];
       final mine = splits.where((s) => s['user_id'] == me);
-      final share = mine.isEmpty
+      final fullShare = mine.isEmpty
           ? 0
           : (mine.first['amount_cents'] as int? ?? 0);
+      // Lo ya pagado con Stripe no se vuelve a pedir (el servidor tampoco
+      // lo cobraría dos veces).
+      final share = fullShare - (myPaidByExpense[expense['id']] ?? 0);
       if (share <= 0) continue;
       final payerSplit = splits.where((s) => s['user_id'] == payerId);
       final payerShare = payerSplit.isEmpty

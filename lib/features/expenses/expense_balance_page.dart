@@ -28,7 +28,8 @@ class ExpenseBalancePage extends StatefulWidget {
   State<ExpenseBalancePage> createState() => _ExpenseBalancePageState();
 }
 
-class _ExpenseBalancePageState extends State<ExpenseBalancePage> {
+class _ExpenseBalancePageState extends State<ExpenseBalancePage>
+    with WidgetsBindingObserver {
   late final repo = ExpenseRepository(Supabase.instance.client);
   late final contributions = ContributionRepository(Supabase.instance.client);
   List<_ExpenseBalanceRow> rows = [];
@@ -36,6 +37,13 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage> {
   String? checkoutError;
   bool checkoutBusy = false;
   bool loading = true;
+
+  /// Lo que cada persona ya pagó con Stripe en este gasto.
+  Map<String, int> paidByUser = {};
+
+  /// Escucha los pagos de este gasto en directo: si alguien paga, su fila
+  /// pasa a «Pagado» sin tener que salir y volver.
+  RealtimeChannel? paymentsChannel;
 
   @override
   void initState() {
@@ -47,14 +55,72 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage> {
       return;
     }
     load();
+    WidgetsBinding.instance.addObserver(this);
+    final expenseId = widget.expense['id'] as String;
+    final db = Supabase.instance.client;
+    paymentsChannel = db
+        .channel('balance-payments-$expenseId')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'edition_contributions',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'expense_id',
+            value: expenseId,
+          ),
+          callback: (_) => _reloadPaid(),
+        )
+        .subscribe((status, _) {
+          if (status == RealtimeSubscribeStatus.channelError ||
+              status == RealtimeSubscribeStatus.timedOut) {
+            _reloadPaid();
+          }
+        });
+  }
+
+  /// Vuelve a leer solo los pagos (sin el esqueleto de carga).
+  Future<void> _reloadPaid() async {
+    try {
+      final paid = await contributions.paidForExpense(
+        widget.expense['id'] as String,
+      );
+      if (mounted) setState(() => paidByUser = paid);
+    } catch (_) {
+      // Se queda lo que ya se veía.
+    }
+  }
+
+  /// Al volver a la app (por ejemplo, desde Stripe) se recargan los pagos.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _reloadPaid();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    final channel = paymentsChannel;
+    if (channel != null) Supabase.instance.client.removeChannel(channel);
+    super.dispose();
   }
 
   Future<void> load() async {
     try {
       final splits = await repo.splits(widget.expense['id'] as String);
       if (!mounted) return;
+      var paid = <String, int>{};
+      try {
+        paid = await contributions.paidForExpense(
+          widget.expense['id'] as String,
+        );
+      } catch (_) {
+        // Sin esta lectura se ve el balance sin los pagos con Stripe.
+      }
+      if (!mounted) return;
       setState(() {
         rows = _balanceRows(splits);
+        paidByUser = paid;
         loading = false;
       });
     } catch (e) {
@@ -130,7 +196,11 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage> {
       );
       if (!launched) throw StateError('No se pudo abrir Stripe Checkout.');
     } catch (e) {
-      if (mounted) setState(() => checkoutError = '$e');
+      if (mounted) setState(() => checkoutError = checkoutErrorMessage(e));
+      // Si ya no hay nada pendiente (p. ej. ya se pagó), se recarga.
+      if (e is FunctionException && e.status == 409 && mounted) {
+        await load();
+      }
     } finally {
       if (mounted) setState(() => checkoutBusy = false);
     }
@@ -376,14 +446,21 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage> {
   );
 
   Widget _participantCard(_ExpenseBalanceRow row) {
-    final positive = row.balanceCents > 0;
-    final negative = row.balanceCents < 0;
-    final color = positive
+    // Lo ya pagado con Stripe descuenta de lo que debe esa persona.
+    final paidCents = row.balanceCents < 0 ? (paidByUser[row.userId] ?? 0) : 0;
+    final balanceCents = row.balanceCents < 0
+        ? (row.balanceCents + paidCents).clamp(row.balanceCents, 0)
+        : row.balanceCents;
+    final paidAll = row.balanceCents < 0 && balanceCents == 0;
+    final positive = balanceCents > 0;
+    final negative = balanceCents < 0;
+    // Quien ya pagó su parte se ve en verde, como quien recibe.
+    final color = positive || paidAll
         ? const Color(0xFF16834A)
         : negative
         ? const Color(0xFFC64F45)
         : const Color(0xFF526C9A);
-    final avatarColor = positive
+    final avatarColor = positive || paidAll
         ? const Color(0xFFD8F6D8)
         : negative
         ? const Color(0xFFFFE1DA)
@@ -392,10 +469,14 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage> {
         ? 'Debe recibir'
         : negative
         ? 'Debe pagar'
+        : paidAll
+        ? 'Pagado'
         : 'Al día';
     final balanceText = positive
-        ? '+${euro(row.balanceCents)}'
-        : euro(row.balanceCents);
+        ? '+${euro(balanceCents)}'
+        : paidAll
+        ? euro(paidCents)
+        : euro(balanceCents);
     final currentUserId = Supabase.instance.client.auth.currentUser?.id;
     final canPay = negative && row.userId == currentUserId;
     final phone = MediaQuery.sizeOf(context).width < 600;
@@ -431,7 +512,7 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage> {
               label: Text(
                 checkoutBusy
                     ? 'Abriendo Stripe...'
-                    : 'Pagar ${euro(-row.balanceCents)} con Stripe',
+                    : 'Pagar ${euro(-balanceCents)} con Stripe',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
