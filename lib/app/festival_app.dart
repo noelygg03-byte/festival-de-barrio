@@ -168,6 +168,27 @@ class FestivalApp extends StatelessWidget {
             textStyle: const TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
+        // Avisos (SnackBar): tarjeta verde oscuro flotante, con la letra de
+        // la app en crema y esquinas redondeadas como el resto de tarjetas.
+        snackBarTheme: SnackBarThemeData(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.greenDeep,
+          elevation: 6,
+          insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: Color(0x33FFFFFF)),
+          ),
+          contentTextStyle: TextStyle(
+            fontFamily: GoogleFonts.nunito().fontFamily,
+            color: AppColors.onNight,
+            fontSize: 14.5,
+            fontWeight: FontWeight.w700,
+            height: 1.35,
+          ),
+          actionTextColor: AppColors.flagYellow,
+          closeIconColor: AppColors.onNight,
+        ),
         navigationBarTheme: NavigationBarThemeData(
           backgroundColor: Colors.white,
           indicatorColor: const Color(0xFFD8F6D8),
@@ -202,7 +223,31 @@ class FestivalApp extends StatelessWidget {
                 textScaler: MediaQuery.textScalerOf(context)
                     .clamp(maxScaleFactor: 1.3),
               ),
-              child: child!,
+              // En pantallas anchas el aviso no ocupa todo el ancho: se
+              // queda centrado con un ancho de tarjeta.
+              child: safe.width >= 700
+                  ? Builder(
+                      builder: (context) {
+                        final theme = Theme.of(context);
+                        final snack = theme.snackBarTheme;
+                        return Theme(
+                          data: theme.copyWith(
+                            snackBarTheme: SnackBarThemeData(
+                              behavior: snack.behavior,
+                              backgroundColor: snack.backgroundColor,
+                              elevation: snack.elevation,
+                              shape: snack.shape,
+                              contentTextStyle: snack.contentTextStyle,
+                              actionTextColor: snack.actionTextColor,
+                              closeIconColor: snack.closeIconColor,
+                              width: 560,
+                            ),
+                          ),
+                          child: child!,
+                        );
+                      },
+                    )
+                  : child!,
             ),
           ),
         );
