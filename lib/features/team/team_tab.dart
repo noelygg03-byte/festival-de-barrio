@@ -388,8 +388,9 @@ class _TeamTabState extends State<TeamTab> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: const Color(0xFF737B70),
+                            color: const Color(0xFF4A4E46),
                             fontSize: phone ? 11.5 : 12,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -659,12 +660,13 @@ class _TeamTabState extends State<TeamTab> {
                                   ),
                                   SizedBox(height: phone ? 2 : 3),
                                   Text(
-                                    '$status · ${invite['role']}',
+                                    '$status · ${_invitationRoleLabel(invite['role'])}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      color: const Color(0xFF737B70),
+                                      color: const Color(0xFF4A4E46),
                                       fontSize: phone ? 11.5 : 12,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ],
@@ -770,3 +772,9 @@ class _TeamTabState extends State<TeamTab> {
     },
   );
 }
+
+String _invitationRoleLabel(Object? role) => switch (role) {
+  'owner' => 'Propietario',
+  'editor' => 'Editor',
+  _ => 'Lector',
+};
