@@ -925,9 +925,11 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
                               '${dateLabel(e['expense_date'])} · Pagó ${payer.isEmpty ? 'equipo' : payer.first['display_name']}',
                               maxLines: phone ? 2 : null,
                               overflow: phone ? TextOverflow.ellipsis : null,
-                              style: phone
-                                  ? const TextStyle(fontSize: 11.5)
-                                  : null,
+                              style: TextStyle(
+                                color: const Color(0xFF4A4E46),
+                                fontSize: phone ? 11.5 : null,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,

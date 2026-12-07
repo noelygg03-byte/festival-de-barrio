@@ -1094,6 +1094,7 @@ class _EditionsPageState extends State<EditionsPage> {
           style: TextStyle(
             fontSize: fontSize,
             height: 1.3,
+            fontWeight: FontWeight.w600,
             color: const Color(0xFF17251E),
           ),
         ),
