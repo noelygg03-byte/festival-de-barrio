@@ -31,11 +31,11 @@ bool editionCoverIsPhoto(Map<String, dynamic> edition) =>
 ///
 /// Feria: algo por encima del centro (cocheros y caballos bajo los arcos).
 /// MotoGP: el piloto en primer plano, a la derecha.
-/// Zambombas: los que cantan alrededor de la candela.
+/// Zambombas: la candela, con la gente sentada alrededor.
 Alignment editionCoverAlignment(Map<String, dynamic> edition) =>
     switch (editionCoverAsset(edition)) {
       _motoGpPhoto => const Alignment(0.6, -0.6),
-      _zambombaPhoto => const Alignment(-0.1, -0.45),
+      _zambombaPhoto => const Alignment(-0.1, 0.7),
       _ => const Alignment(0, -0.6),
     };
 
