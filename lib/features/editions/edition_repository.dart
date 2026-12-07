@@ -10,7 +10,10 @@ class EditionRepository {
         .eq('edition_members.user_id', db.auth.currentUser!.id);
     final rows = archived
         ? await query.not('archived_at', 'is', null).order('start_date')
-        : await query.filter('archived_at', 'is', 'null').order('start_date');
+        : await query
+              .filter('archived_at', 'is', 'null')
+              // La más próxima primero (order() es descendente por defecto).
+              .order('start_date', ascending: true);
     return List<Map<String, dynamic>>.from(rows);
   }
 

@@ -1179,7 +1179,7 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
                                     : agendaCategoryLabels[categoryKey] ??
                                           'Actividad',
                                 style: TextStyle(
-                                  color: const Color(0xFF73766D),
+                                  color: const Color(0xFF4A4E46),
                                   fontSize: _phone ? 11 : 12,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -1188,9 +1188,10 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
                                 const SizedBox(height: 3),
                                 Text(
                                   'Hasta ${endTime.substring(0, 5)}',
-                                  style: const TextStyle(
-                                    color: Color(0xFF85877F),
-                                    fontSize: 11,
+                                  style: TextStyle(
+                                    color: const Color(0xFF4A4E46),
+                                    fontSize: _phone ? 11 : 12,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ],
