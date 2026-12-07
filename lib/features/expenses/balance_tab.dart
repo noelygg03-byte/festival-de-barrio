@@ -239,7 +239,7 @@ class _BalanceTabState extends State<BalanceTab> {
                                 balance > 0
                                     ? 'Debe recibir'
                                     : balance < 0
-                                    ? 'Debe pagar'
+                                    ? 'Debe aportar'
                                     : 'Al día',
                                 textAlign: TextAlign.right,
                                 style: const TextStyle(color: Colors.black54),

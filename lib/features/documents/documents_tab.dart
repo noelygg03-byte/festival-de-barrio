@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:math';
 
 import 'package:file_picker/file_picker.dart';
@@ -115,7 +116,8 @@ class _DocumentsTabState extends State<DocumentsTab> {
   }
 
   Future<void> upload() async {
-    String? uploadedPath;
+    // Evita abrir el selector o subir dos veces mientras hay una subida.
+    if (uploading) return;
     try {
       final f = await FilePicker.pickFile(
         type: FileType.custom,
@@ -123,10 +125,38 @@ class _DocumentsTabState extends State<DocumentsTab> {
       );
       if (f == null) return;
       final bytes = await f.readAsBytes();
+      await _uploadFile(f.name, f.extension, bytes);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              friendlyError(
+                error,
+                'No se pudo leer el archivo. Inténtalo de nuevo.',
+              ),
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  /// Sube el archivo y guarda sus datos. Si falla, borra la copia subida
+  /// (para que no quede nada a medias) y ofrece reintentar con el mismo
+  /// archivo.
+  Future<void> _uploadFile(
+    String name,
+    String? extension,
+    Uint8List bytes,
+  ) async {
+    if (uploading) return;
+    String? uploadedPath;
+    try {
       if (bytes.isEmpty || bytes.length > 10485760) {
         throw Exception('El archivo debe ocupar entre 1 byte y 10 MB.');
       }
-      final ext = f.extension?.toLowerCase() ?? '',
+      final ext = extension?.toLowerCase() ?? '',
           mime = ext == 'pdf'
               ? 'application/pdf'
               : (ext == 'jpg' || ext == 'jpeg')
@@ -138,7 +168,7 @@ class _DocumentsTabState extends State<DocumentsTab> {
       setState(() => uploading = true);
       final uid = db.auth.currentUser!.id,
           docId = uuid(),
-          path = '$id/$uid/$docId/${f.name.replaceAll('/', '_')}';
+          path = '$id/$uid/$docId/${name.replaceAll('/', '_')}';
       uploadedPath = path;
       await db.storage
           .from('festival-documents')
@@ -151,15 +181,20 @@ class _DocumentsTabState extends State<DocumentsTab> {
         'id': docId,
         'edition_id': id,
         'created_by': uid,
-        'title': f.name,
+        'title': name,
         'storage_path': path,
         'mime_type': mime,
         'size_bytes': bytes.length,
       });
       await load();
     } catch (error) {
+      final invalidFile =
+          '$error'.contains('entre 1 byte y 10 MB') ||
+          '$error'.contains('Formato no permitido');
       final message = '$error'.contains('entre 1 byte y 10 MB')
           ? 'El archivo debe ocupar como máximo 10 MB.'
+          : '$error'.contains('Formato no permitido')
+          ? 'Solo se pueden subir archivos PDF, JPEG o PNG.'
           : friendlyError(
               error,
               'No se pudo subir el archivo. Inténtalo de nuevo.',
@@ -172,8 +207,18 @@ class _DocumentsTabState extends State<DocumentsTab> {
         }
       }
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(message)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            // Un archivo no válido no se arregla reintentando.
+            action: invalidFile
+                ? null
+                : SnackBarAction(
+                    label: 'Reintentar',
+                    onPressed: () => _uploadFile(name, extension, bytes),
+                  ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => uploading = false);
@@ -249,17 +294,9 @@ class _DocumentsTabState extends State<DocumentsTab> {
       try {
         await db.storage.from('festival-documents').remove([d['storage_path']]);
       } catch (cleanupError) {
-        await load();
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Se eliminó el registro, pero no se pudo borrar el archivo de Storage. Puede quedar un archivo huérfano: $cleanupError',
-              ),
-            ),
-          );
-        }
-        return;
+        // El documento ya no aparece para nadie; el detalle técnico solo
+        // se anota para depurar.
+        logTechnicalError(cleanupError);
       }
       await load();
     } catch (e) {

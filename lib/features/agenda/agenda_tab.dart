@@ -763,8 +763,9 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
                           else if (visibleActivities.isEmpty)
                             EmptyState(
                               icon: Icons.event_available_rounded,
-                              title:
-                                  'No hay actividades para este día y filtro.',
+                              title: category == 'all'
+                                  ? 'No hay actividades el ${dateFormat.format(selectedDate)}.'
+                                  : 'No hay actividades de esta categoría el ${dateFormat.format(selectedDate)}.',
                               message: canEdit
                                   ? 'Añade la primera con el botón de abajo.'
                                   : 'Prueba con otro día del programa.',

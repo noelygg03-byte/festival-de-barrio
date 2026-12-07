@@ -23,8 +23,8 @@
 | Archivado y solo lectura | Propietaria archiva; la edición pasa a Archivadas. Editora y Lectora pueden consultar, pero no modificar contenido ni invitar miembros. Los datos y documentos permanecen. | Superada |
 | Doble pulsación en acciones críticas | Al pulsar Guardar dos veces rápidamente, la acción solo se ejecuta una vez. | Superada |
 
-## Resultado local (25-11-2026)
+## Resultado local (08-12-2026)
 
-- `flutter test`: **25 pruebas superadas** y **5 pruebas de integración omitidas** por falta de credenciales de un proyecto Supabase de pruebas.
-- `flutter analyze`: **32 diagnósticos**, exactamente **31 info y 1 warning** (cast innecesario).
-- `flutter build web --no-pub`: **completado correctamente**.
+- `flutter test`: **99 pruebas superadas** y **7 pruebas de integración omitidas** por falta de credenciales de un proyecto Supabase de pruebas.
+- `flutter analyze`: **sin problemas**.
+- Despliegue web (GitHub Actions «Publicar web»): **completado correctamente** en https://festivaldebarrio.es.

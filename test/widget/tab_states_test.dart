@@ -96,10 +96,7 @@ void main() {
       _wrap(AgendaTab(edition: _edition, role: 'owner', initialRows: const [])),
     );
     await tester.pumpAndSettle();
-    expect(
-      find.text('No hay actividades para este día y filtro.'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('No hay actividades el '), findsOneWidget);
     expect(find.text('Añadir actividad'), findsOneWidget);
     expect(find.text('Lun'), findsOneWidget);
   });

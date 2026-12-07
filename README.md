@@ -90,7 +90,31 @@ El `.env` que ya tengas en la raíz no debe volver a usarse como archivo `--dart
 
 ## Modelo de datos
 
-Consulta [el resumen del modelo](docs/modelo-datos.md). Las políticas RLS son la autoridad de permisos; ocultar botones en Flutter solo mejora la interfaz.
+```text
+profiles ──< edition_members >── festival_editions
+                                   ├──< edition_invitations
+                                   ├──< activities ──< activity_bookings >── edition_spaces / edition_resources
+                                   ├──< expenses ──< expense_splits
+                                   │        └──< edition_contributions (Stripe)
+                                   └──< edition_documents ── Storage «festival-documents» (privado)
+```
+
+El esquema completo, las restricciones de integridad, las funciones atómicas y las políticas están en [docs/modelo-datos.md](docs/modelo-datos.md).
+
+## Decisiones sobre permisos y sincronización
+
+- **Supabase es la autoridad.** RLS está activo en todas las tablas públicas y Storage tiene políticas ligadas a la pertenencia a la edición. Flutter solo oculta los botones que el rol no permite, y una petición directa recibe el mismo rechazo.
+- **Operaciones atómicas en PostgreSQL.** Crear una edición con su propietario, aceptar una invitación (alta y uso a la vez, idempotente), guardar un gasto con su reparto y guardar una actividad con sus reservas son funciones `security definer`. Validan `auth.uid()`, el rol, los datos y que la edición no esté archivada. Si algo falla, no queda ningún registro parcial.
+- **Céntimos enteros.** Los importes se guardan como enteros. El reparto igualitario asigna los céntimos sobrantes de uno en uno según el orden de selección (10,00 € → 3,34 + 3,33 + 3,33).
+- **Realtime + nueva consulta.** La agenda escucha los cambios de `activities` y `activity_bookings` de su edición. Al volver a la app o recuperar la conexión, consulta la agenda completa de nuevo, y guarda localmente la última copia con la hora de sincronización.
+- **Mensajes comprensibles.** Los errores técnicos (códigos de PostgreSQL, Auth o la red) se convierten en mensajes para el usuario. El detalle técnico solo se muestra en la consola en modo depuración.
+
+## Ampliaciones
+
+- **Reserva de espacios y equipamiento** (la ampliación del Festival de Barrio): cada actividad puede reservar un espacio y varios recursos. Las restricciones de exclusión de PostgreSQL impiden que dos actividades reserven el mismo recurso a la vez. Al cambiar el horario, todas las reservas se validan en una sola operación.
+- **Consulta sin conexión** de la última agenda, con la hora de la última sincronización.
+- **Pagos con Stripe** de la parte de cada gasto, con recibo en PDF y la sección «Mis pagos».
+- Pantalla de inicio (splash) y animaciones de entrada.
 
 ### Enlaces de autenticación
 
@@ -100,10 +124,10 @@ La app usa el origen actual en web para los enlaces de confirmación y recuperac
 
 ```sh
 # Unitarias y widget (no requieren Supabase real)
-flutter test test/agenda_permissions_test.dart test/expense_math_test.dart test/widget
+flutter test test/agenda_permissions_test.dart test/expense_math_test.dart test/unit test/widget
 
 # Suite completa: también incluye integración; sin credenciales de prueba,
-# sus 5 pruebas se omiten y las 25 pruebas locales se ejecutan.
+# sus 7 pruebas se omiten y se ejecutan las 99 pruebas locales.
 flutter test
 
 # Integración RPC/seguridad (requieren proyecto Supabase de pruebas y cuentas confirmadas)
@@ -120,11 +144,30 @@ flutter test test/integration/supabase_integration_test.dart \
   --dart-define=TEST_OUTSIDER_PASSWORD=...
 ```
 
-Última verificación local (25-11-2026): **25 pruebas superadas**, **5 pruebas de integración omitidas** por falta de credenciales de Supabase de pruebas; `flutter analyze` informó **32 diagnósticos (31 info y 1 warning)**.
+Las pruebas de integración de reservas (`test/integration/bookings_integration_test.dart`) usan las mismas variables `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `TEST_OWNER_EMAIL` y `TEST_OWNER_PASSWORD`.
+
+Última verificación local (08-12-2026): **99 pruebas superadas** y **7 pruebas de integración omitidas** por falta de credenciales de Supabase de pruebas. `flutter analyze` no encontró problemas.
+
+| Criterio de aceptación | Prueba |
+| --- | --- |
+| 10,00 € entre tres → 3,34 / 3,33 / 3,33 | `test/expense_math_test.dart` |
+| Gasto de 20,00 € con reparto de 19,99 € rechazado | `test/expense_math_test.dart` y la integración (sin registros parciales) |
+| 150 € entre tres → +100 / −50 / −50, suma cero | `test/expense_math_test.dart` |
+| Lector no puede escribir; cuenta ajena no descarga documentos | `test/integration/supabase_integration_test.dart` |
+| Aceptación idempotente de invitación | `test/integration/supabase_integration_test.dart` |
+| Mismo proyector a la misma hora: solo una reserva | `test/integration/bookings_integration_test.dart` |
+| Permisos de agenda por rol y edición archivada | `test/agenda_permissions_test.dart` |
 
 ## Datos y recorrido de demostración
 
-Cuentas recomendadas (crear en Supabase Auth, correos confirmados):
+El proyecto publicado en https://festivaldebarrio.es ya tiene datos de demostración:
+
+- **Ediciones compartidas** con roles distintos: «Zambombas y fiestas navideñas 2026», «Feria del Caballo 2027» y «MotoGP Jerez 2027». Cada una tiene una propietaria, editores y lectores, además de agenda, espacios y recursos reservados, gastos repartidos y documentos.
+- **Edición privada** «Prueba», archivada y con la propietaria como único miembro.
+
+Las credenciales de las cuentas de demostración se entregan aparte, junto con el `.env`; no están en el repositorio.
+
+Para un proyecto nuevo, cuentas recomendadas (crear en Supabase Auth, correos confirmados):
 
 | Cuenta | Uso |
 | --- | --- |

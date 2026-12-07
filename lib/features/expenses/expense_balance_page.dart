@@ -488,7 +488,7 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage>
     final status = positive
         ? 'Debe recibir'
         : negative
-        ? 'Debe pagar'
+        ? 'Debe aportar'
         : paidAll
         ? 'Pagado'
         : 'Al día';
