@@ -348,8 +348,9 @@ class _DocumentsTabState extends State<DocumentsTab> {
     final imagePath = hasPhoto
         ? editionCoverAsset(widget.edition)
         : 'assets/images/Festival de barrio bajo cielo abierto.png';
-    // La Feria se ve centrada, como hasta ahora; MotoGP, con su encuadre.
-    final imageAlignment = imagePath.contains('motogp')
+    // La Feria se ve centrada, como hasta ahora; MotoGP y Zambombas, con su
+    // encuadre.
+    final imageAlignment = editionCoverHasCustomFraming(widget.edition)
         ? editionCoverAlignment(widget.edition)
         : Alignment.center;
 

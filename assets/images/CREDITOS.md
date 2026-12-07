@@ -10,3 +10,9 @@
 
 - Imagen aportada por la autora del proyecto (piloto de MotoGP en curva).
 - Cambios: convertida de PNG a JPG (1378 × 528 px).
+
+## zambombas_navidad_2026.jpg
+
+- Imagen aportada por la autora del proyecto (zambomba en una plaza, con la
+  candela en el centro).
+- Cambios: convertida de PNG a JPG (1600 × 933 px).

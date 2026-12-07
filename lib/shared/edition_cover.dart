@@ -2,20 +2,23 @@ import 'package:flutter/widgets.dart';
 
 /// Imagen de portada de una edición.
 ///
-/// La Feria del Caballo y el Gran Premio de MotoGP tienen su foto; el resto
-/// usa la ilustración del mercado vecinal (con fondo transparente, se pinta
-/// sobre un cielo).
+/// La Feria del Caballo, el Gran Premio de MotoGP y las Zambombas tienen su
+/// foto; el resto usa la ilustración del mercado vecinal (con fondo
+/// transparente, se pinta sobre un cielo).
 const _horseFairPhoto = 'assets/images/feria_caballo_2027.jpg';
 const _motoGpPhoto = 'assets/images/motogp_jerez_2027.jpg';
+const _zambombaPhoto = 'assets/images/zambombas_navidad_2026.jpg';
 const _marketIllustration =
     'assets/images/Mercado vecinal con música y color.png';
 
-bool _isMotoGp(Map<String, dynamic> edition) =>
-    (edition['title'] as String? ?? '').toLowerCase().contains('motogp');
+String _title(Map<String, dynamic> edition) =>
+    (edition['title'] as String? ?? '').toLowerCase();
 
 String editionCoverAsset(Map<String, dynamic> edition) {
   if (edition['title'] == 'Feria del Caballo 2027') return _horseFairPhoto;
-  if (_isMotoGp(edition)) return _motoGpPhoto;
+  final title = _title(edition);
+  if (title.contains('motogp')) return _motoGpPhoto;
+  if (title.contains('zambomba')) return _zambombaPhoto;
   return _marketIllustration;
 }
 
@@ -28,10 +31,20 @@ bool editionCoverIsPhoto(Map<String, dynamic> edition) =>
 ///
 /// Feria: algo por encima del centro (cocheros y caballos bajo los arcos).
 /// MotoGP: el piloto en primer plano, a la derecha.
+/// Zambombas: los que cantan alrededor de la candela.
 Alignment editionCoverAlignment(Map<String, dynamic> edition) =>
-    editionCoverAsset(edition) == _motoGpPhoto
-    ? const Alignment(0.6, -0.6)
-    : const Alignment(0, -0.6);
+    switch (editionCoverAsset(edition)) {
+      _motoGpPhoto => const Alignment(0.6, -0.6),
+      _zambombaPhoto => const Alignment(-0.1, -0.2),
+      _ => const Alignment(0, -0.6),
+    };
+
+/// True si la cabecera debe usar [editionCoverAlignment] y no centrar la
+/// foto (la Feria se ve centrada en el banner de Archivos).
+bool editionCoverHasCustomFraming(Map<String, dynamic> edition) {
+  final asset = editionCoverAsset(edition);
+  return asset == _motoGpPhoto || asset == _zambombaPhoto;
+}
 
 /// Etiqueta de la transición Hero de la portada (tarjeta → cabecera).
 String editionHeroTag(Map<String, dynamic> edition) =>
