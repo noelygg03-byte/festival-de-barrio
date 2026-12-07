@@ -677,13 +677,20 @@ class _TeamTabState extends State<TeamTab> {
                                       iconSize: phone ? 20 : null,
                                       style: phone
                                           ? IconButton.styleFrom(
+                                              foregroundColor: const Color(
+                                                0xFF4A4E46,
+                                              ),
                                               minimumSize: const Size(36, 36),
                                               padding: EdgeInsets.zero,
                                               tapTargetSize:
                                                   MaterialTapTargetSize
                                                       .shrinkWrap,
                                             )
-                                          : null,
+                                          : IconButton.styleFrom(
+                                              foregroundColor: const Color(
+                                                0xFF4A4E46,
+                                              ),
+                                            ),
                                       icon: const Icon(Icons.block_outlined),
                                       onPressed: actionBusy
                                           ? null
@@ -729,13 +736,20 @@ class _TeamTabState extends State<TeamTab> {
                                       iconSize: phone ? 20 : null,
                                       style: phone
                                           ? IconButton.styleFrom(
+                                              foregroundColor: const Color(
+                                                0xFF4A4E46,
+                                              ),
                                               minimumSize: const Size(36, 36),
                                               padding: EdgeInsets.zero,
                                               tapTargetSize:
                                                   MaterialTapTargetSize
                                                       .shrinkWrap,
                                             )
-                                          : null,
+                                          : IconButton.styleFrom(
+                                              foregroundColor: const Color(
+                                                0xFF4A4E46,
+                                              ),
+                                            ),
                                       icon: const Icon(Icons.delete_outline),
                                       onPressed: actionBusy
                                           ? null
