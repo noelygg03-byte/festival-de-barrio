@@ -97,10 +97,17 @@ String authErrorMessage(Object error, {bool recovery = false}) {
         (message.contains('redirect url') && message.contains('not allowed'))) {
       return 'El enlace de retorno no está autorizado. Revisa las Redirect URLs de Auth en Supabase.';
     }
+    // Va antes que la contraseña débil: el texto de Supabase también
+    // empieza por "password should be".
+    if (code.contains('same_password') ||
+        message.contains('should be different')) {
+      return 'La nueva contraseña tiene que ser distinta de la que ya tenías.';
+    }
     if (code.contains('weak_password') ||
         message.contains('password should be') ||
         message.contains('password is too')) {
-      return 'La contraseña no cumple los requisitos de seguridad del proyecto.';
+      return 'Esa contraseña es demasiado débil. Usa al menos 6 caracteres '
+          'y evita contraseñas muy comunes.';
     }
     if (code.contains('otp_expired') ||
         code.contains('token_expired') ||

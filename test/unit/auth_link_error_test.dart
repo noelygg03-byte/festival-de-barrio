@@ -1,4 +1,5 @@
 import 'package:festival_de_barrio/features/auth/auth_link_error.dart';
+import 'package:festival_de_barrio/features/auth/auth_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -21,6 +22,28 @@ void main() {
         ),
       ),
       contains('ya se ha usado o ha caducado'),
+    );
+  });
+
+  test('contraseña igual a la anterior no se confunde con débil', () {
+    expect(
+      authErrorMessage(
+        AuthException(
+          'New password should be different from the old password.',
+          code: 'same_password',
+        ),
+        recovery: true,
+      ),
+      'La nueva contraseña tiene que ser distinta de la que ya tenías.',
+    );
+    expect(
+      authErrorMessage(
+        AuthException(
+          'Password should be at least 6 characters.',
+          code: 'weak_password',
+        ),
+      ),
+      contains('demasiado débil'),
     );
   });
 
