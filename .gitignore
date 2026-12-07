@@ -49,3 +49,8 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Caché local de Supabase CLI y archivos que no forman parte de la entrega
+supabase/.temp/
+.agents/
+festival_de_barrio_supabase_corregido.sql
