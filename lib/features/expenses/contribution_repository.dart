@@ -92,6 +92,26 @@ class ContributionRepository {
     );
   }
 
+  /// Todos los pagos con Stripe de la persona actual en la edición, del más
+  /// reciente al más antiguo, para «Mis pagos». Solo lectura.
+  Future<List<Map<String, dynamic>>> myPaymentsInEdition(
+    String editionId,
+  ) async {
+    final me = db.auth.currentUser?.id;
+    if (me == null) return [];
+    return List<Map<String, dynamic>>.from(
+      await db
+          .from('edition_contributions')
+          .select(
+            'id,expense_id,amount_cents,paid_at,updated_at,payment_intent_id',
+          )
+          .eq('edition_id', editionId)
+          .eq('user_id', me)
+          .eq('status', 'paid')
+          .order('paid_at', ascending: false),
+    );
+  }
+
   /// Título de la edición, para la cabecera del recibo. Solo lectura.
   Future<String?> editionTitle(String editionId) async {
     final row = await db

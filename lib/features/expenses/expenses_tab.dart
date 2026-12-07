@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../shared/design/tokens.dart';
 import '../../shared/format.dart';
+import '../../shared/friendly_error.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/staggered_entrance.dart';
@@ -17,8 +18,7 @@ import 'expense_donut_chart.dart';
 import 'expense_math.dart';
 import 'expense_repository.dart';
 import 'expense_balance_page.dart';
-
-import 'package:festival_de_barrio/shared/friendly_error.dart';
+import 'my_payments_page.dart';
 
 class ExpensesTab extends StatefulWidget {
   const ExpensesTab({
@@ -320,6 +320,18 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
       }
     }
   }
+
+  /// Abre «Mis pagos» con los gastos, el equipo y el reparto ya cargados.
+  Future<void> _openMyPayments() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => MyPaymentsPage(
+        edition: widget.edition,
+        expenses: rows,
+        members: members,
+        splitsByExpense: splitsByExpense,
+      ),
+    ),
+  );
 
   Future<void> _reloadAfterExpenseChange() async {
     await load(force: true);
@@ -1103,6 +1115,18 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
                 icon: Icons.person_outline_rounded,
               ),
             ),
+          // Lo que ha pagado quien mira con Stripe, con sus recibos.
+          if (db.auth.currentUser != null)
+            Padding(
+              padding: EdgeInsets.only(left: members.length > 1 ? 8 : 0),
+              child: _chip(
+                label: 'Mis pagos',
+                selected: false,
+                icon: Icons.receipt_long_rounded,
+                dropdown: false,
+                onTap: _openMyPayments,
+              ),
+            ),
         ],
       ),
     );
@@ -1113,6 +1137,7 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
     required bool selected,
     VoidCallback? onTap,
     IconData? icon,
+    bool dropdown = true,
   }) {
     final foreground = selected ? Colors.white : AppColors.ink;
     final phone = _phone;
@@ -1143,7 +1168,7 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
               fontWeight: FontWeight.w700,
             ),
           ),
-          if (icon != null) ...[
+          if (icon != null && dropdown) ...[
             const SizedBox(width: 2),
             Icon(
               Icons.arrow_drop_down_rounded,
