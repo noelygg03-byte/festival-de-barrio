@@ -739,7 +739,7 @@ class _EditionsPageState extends State<EditionsPage> {
   }
 
   Widget _welcomeCard(String name, bool compact) => Container(
-    height: compact ? 112 : 156,
+    height: compact ? 112 : 124,
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
       color: const Color(0xFFFFF5DF),
@@ -785,7 +785,7 @@ class _EditionsPageState extends State<EditionsPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Hola, $name 👋',
+                    'Hola, $name',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
