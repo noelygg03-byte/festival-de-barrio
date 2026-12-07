@@ -18,6 +18,8 @@ import 'expense_math.dart';
 import 'expense_repository.dart';
 import 'expense_balance_page.dart';
 
+import 'package:festival_de_barrio/shared/friendly_error.dart';
+
 class ExpensesTab extends StatefulWidget {
   const ExpensesTab({
     required this.edition,
@@ -313,7 +315,7 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
       if (mounted) {
         setState(() {
           loading = false;
-          error = '$e';
+          error = friendlyError(e, 'Revisa tu conexión e inténtalo de nuevo.');
         });
       }
     }
@@ -679,7 +681,10 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
               e is PostgrestException &&
                   e.message.toLowerCase().contains('fecha del gasto')
               ? dateRangeMessage()
-              : '$e';
+              : friendlyError(
+                  e,
+                  'No se pudo guardar el gasto. Inténtalo de nuevo.',
+                );
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(message)));
         }
@@ -688,8 +693,16 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              friendlyError(
+                e,
+                'No se pudo guardar el gasto. Inténtalo de nuevo.',
+              ),
+            ),
+          ),
+        );
       }
     }
   }
@@ -971,11 +984,17 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
                                             // Contexto de la pantalla (no el
                                             // de la fila, que puede haber
                                             // desaparecido).
-                                            ScaffoldMessenger.of(
-                                              this.context,
-                                            ).showSnackBar(
-                                              SnackBar(content: Text('$error')),
-                                            );
+                                            ScaffoldMessenger.of(this.context)
+                                                .showSnackBar(
+                                                  SnackBar(
+                                                    content: Text(
+                                                      friendlyError(
+                                                        error,
+                                                        'No se pudo eliminar el gasto. Inténtalo de nuevo.',
+                                                      ),
+                                                    ),
+                                                  ),
+                                                );
                                           }
                                         } finally {
                                           if (mounted) {

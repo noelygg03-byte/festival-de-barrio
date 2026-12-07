@@ -10,6 +10,8 @@ import '../../shared/widgets/festival_dialog.dart';
 import '../../shared/widgets/workspace_insets.dart';
 import 'invitation_created_page.dart';
 
+import 'package:festival_de_barrio/shared/friendly_error.dart';
+
 class TeamTab extends StatefulWidget {
   const TeamTab({required this.edition, required this.role, super.key});
   final Map<String, dynamic> edition;
@@ -212,8 +214,16 @@ class _TeamTabState extends State<TeamTab> {
       await load();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              friendlyError(
+                e,
+                'No se pudo crear la invitación. Inténtalo de nuevo.',
+              ),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => actionBusy = false);
@@ -280,8 +290,16 @@ class _TeamTabState extends State<TeamTab> {
       await load();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              friendlyError(
+                e,
+                'No se pudo eliminar la invitación. Inténtalo de nuevo.',
+              ),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => actionBusy = false);
@@ -408,8 +426,16 @@ class _TeamTabState extends State<TeamTab> {
                       await load();
                     } catch (error) {
                       if (mounted) {
-                        ScaffoldMessenger.of(context)
-                            .showSnackBar(SnackBar(content: Text('$error')));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              friendlyError(
+                                error,
+                                'No se pudo cambiar el rol. Inténtalo de nuevo.',
+                              ),
+                            ),
+                          ),
+                        );
                       }
                     } finally {
                       if (mounted) setState(() => actionBusy = false);
@@ -680,7 +706,12 @@ class _TeamTabState extends State<TeamTab> {
                                                     this.context,
                                                   ).showSnackBar(
                                                     SnackBar(
-                                                      content: Text('$error'),
+                                                      content: Text(
+                                                        friendlyError(
+                                                          error,
+                                                          'No se pudo anular la invitación. Inténtalo de nuevo.',
+                                                        ),
+                                                      ),
                                                     ),
                                                   );
                                                 }

@@ -16,6 +16,8 @@ import 'agenda_spaces_dialog.dart';
 import 'agenda_sync_status.dart';
 import 'hour_grid_picker.dart';
 
+import 'package:festival_de_barrio/shared/friendly_error.dart';
+
 const agendaCategoryLabels = {
   'official_event': 'Acto oficial',
   'music': 'Música',
@@ -302,7 +304,10 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
             offline = true;
             error = null;
           } else {
-            error = e.toString();
+            error = friendlyError(
+              e,
+              'Revisa tu conexión e inténtalo de nuevo.',
+            );
           }
         });
       }
@@ -1229,7 +1234,14 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
                                 } catch (e) {
                                   if (mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text(e.toString())),
+                                      SnackBar(
+                                        content: Text(
+                                          friendlyError(
+                                            e,
+                                            'No se pudo eliminar la actividad. Inténtalo de nuevo.',
+                                          ),
+                                        ),
+                                      ),
                                     );
                                   }
                                 }

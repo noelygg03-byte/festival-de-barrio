@@ -16,6 +16,8 @@ import '../../shared/design/tokens.dart';
 import '../../shared/widgets/festival_dialog.dart';
 import '../../shared/widgets/workspace_insets.dart';
 
+import 'package:festival_de_barrio/shared/friendly_error.dart';
+
 class DocumentsTab extends StatefulWidget {
   const DocumentsTab({
     required this.edition,
@@ -97,7 +99,7 @@ class _DocumentsTabState extends State<DocumentsTab> {
       if (mounted) {
         setState(() {
           loading = false;
-          error = '$e';
+          error = friendlyError(e, 'Revisa tu conexión e inténtalo de nuevo.');
         });
       }
     }
@@ -156,13 +158,17 @@ class _DocumentsTabState extends State<DocumentsTab> {
       });
       await load();
     } catch (error) {
-      var message = '$error';
+      final message = '$error'.contains('entre 1 byte y 10 MB')
+          ? 'El archivo debe ocupar como máximo 10 MB.'
+          : friendlyError(
+              error,
+              'No se pudo subir el archivo. Inténtalo de nuevo.',
+            );
       if (uploadedPath != null) {
         try {
           await db.storage.from('festival-documents').remove([uploadedPath]);
-        } catch (cleanupError) {
-          message +=
-              '\nNo se pudo limpiar el archivo de Storage $uploadedPath: $cleanupError';
+        } catch (_) {
+          // Si no se puede borrar la copia subida, no se molesta al usuario.
         }
       }
       if (mounted) {
@@ -202,8 +208,16 @@ class _DocumentsTabState extends State<DocumentsTab> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              friendlyError(
+                e,
+                'No se pudo abrir el archivo. Inténtalo de nuevo.',
+              ),
+            ),
+          ),
+        );
       }
     }
   }
@@ -250,8 +264,16 @@ class _DocumentsTabState extends State<DocumentsTab> {
       await load();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              friendlyError(
+                e,
+                'No se pudo eliminar el archivo. Inténtalo de nuevo.',
+              ),
+            ),
+          ),
+        );
       }
     }
   }

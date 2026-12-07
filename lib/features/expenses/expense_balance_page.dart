@@ -15,6 +15,8 @@ import 'expense_receipt.dart';
 import 'expense_repository.dart';
 import 'contribution_repository.dart';
 
+import 'package:festival_de_barrio/shared/friendly_error.dart';
+
 class ExpenseBalancePage extends StatefulWidget {
   const ExpenseBalancePage({
     required this.expense,
@@ -145,7 +147,7 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage>
       if (mounted) {
         setState(() {
           loading = false;
-          error = '$e';
+          error = friendlyError(e, 'Revisa tu conexión e inténtalo de nuevo.');
         });
       }
     }

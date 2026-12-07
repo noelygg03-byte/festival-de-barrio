@@ -17,6 +17,7 @@ import 'edition_countdown.dart';
 import 'edition_header.dart' show HeaderIconButton;
 import '../../shared/widgets/staggered_entrance.dart';
 import 'edition_repository.dart';
+import 'invitation_error.dart';
 import 'edition_workspace.dart';
 
 class EditionsPage extends StatefulWidget {
@@ -131,7 +132,7 @@ class _EditionsPageState extends State<EditionsPage> {
       items = loadedItems;
     } catch (e) {
       if (!mounted) return;
-      error = '$e';
+      error = 'No se pudieron cargar tus ediciones. Revisa tu conexión e inténtalo de nuevo.';
     }
     if (!mounted) return;
     setState(() => loading = false);
@@ -181,7 +182,7 @@ class _EditionsPageState extends State<EditionsPage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+            .showSnackBar(SnackBar(content: Text(invitationErrorMessage(e))));
       }
     } finally {
       if (mounted) setState(() => actionBusy = false);
@@ -311,8 +312,13 @@ class _EditionsPageState extends State<EditionsPage> {
       await load();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'No se pudo crear la edición. Revisa tu conexión e inténtalo de nuevo.',
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => actionBusy = false);
@@ -355,8 +361,13 @@ class _EditionsPageState extends State<EditionsPage> {
       await load();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'No se pudo eliminar la edición. Revisa tu conexión e inténtalo de nuevo.',
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => actionBusy = false);

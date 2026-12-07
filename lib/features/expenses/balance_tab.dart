@@ -5,6 +5,8 @@ import '../../shared/format.dart';
 import '../../shared/widgets/skeleton.dart';
 import 'expense_repository.dart';
 
+import 'package:festival_de_barrio/shared/friendly_error.dart';
+
 class BalanceTab extends StatefulWidget {
   const BalanceTab({
     required this.edition,
@@ -89,7 +91,7 @@ class _BalanceTabState extends State<BalanceTab> {
       if (mounted) {
         setState(() {
           loading = false;
-          error = '$e';
+          error = friendlyError(e, 'Revisa tu conexión e inténtalo de nuevo.');
         });
       }
     }

@@ -17,6 +17,8 @@ import 'edition_header.dart';
 import 'edition_repository.dart';
 import 'editions_page.dart' show ProfileDialog;
 
+import 'package:festival_de_barrio/shared/friendly_error.dart';
+
 class EditionWorkspace extends StatefulWidget {
   const EditionWorkspace({
     required this.edition,
@@ -431,8 +433,16 @@ class _EditionWorkspaceState extends State<EditionWorkspace>
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              friendlyError(
+                e,
+                'No se pudo completar la acción. Inténtalo de nuevo.',
+              ),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => busy = false);
