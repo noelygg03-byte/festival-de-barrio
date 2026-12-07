@@ -35,7 +35,7 @@ bool editionCoverIsPhoto(Map<String, dynamic> edition) =>
 Alignment editionCoverAlignment(Map<String, dynamic> edition) =>
     switch (editionCoverAsset(edition)) {
       _motoGpPhoto => const Alignment(0.6, -0.6),
-      _zambombaPhoto => const Alignment(-0.1, -0.2),
+      _zambombaPhoto => const Alignment(-0.1, -0.45),
       _ => const Alignment(0, -0.6),
     };
 
