@@ -47,6 +47,15 @@ void main() {
     );
   });
 
+  test('correo sin cuenta o contraseña mal: sugiere crear cuenta', () {
+    expect(
+      authErrorMessage(
+        AuthException('Invalid login credentials', code: 'invalid_credentials'),
+      ),
+      allOf(contains('No hay ninguna cuenta'), contains('Crear cuenta')),
+    );
+  });
+
   test('otro error: mensaje general, sin texto técnico', () {
     final message = authLinkErrorMessage(Exception('boom'));
     expect(message, 'No se pudo restaurar la sesión. Inicia sesión de nuevo.');

@@ -82,7 +82,8 @@ String authErrorMessage(Object error, {bool recovery = false}) {
     if (code.contains('invalid_credentials') ||
         code.contains('invalid_login') ||
         message.contains('invalid login credentials')) {
-      return 'El correo o la contraseña no son correctos.';
+      return 'No hay ninguna cuenta con ese correo o la contraseña no es correcta. '
+          'Si aún no tienes cuenta, pulsa «Crear cuenta».';
     }
     if (code.contains('email_not_confirmed') ||
         message.contains('email not confirmed')) {
