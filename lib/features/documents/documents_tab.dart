@@ -509,8 +509,9 @@ class _DocumentsTabState extends State<DocumentsTab> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Color(0xFF81877E),
-                          fontSize: 11,
+                          color: Color(0xFF4A4E46),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
@@ -553,7 +554,7 @@ class _DocumentsTabState extends State<DocumentsTab> {
                     Text(
                       size,
                       style: const TextStyle(
-                        color: Color(0xFF737B70),
+                        color: Color(0xFF4A4E46),
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                       ),
