@@ -564,8 +564,9 @@ class _ExpenseBalancePageState extends State<ExpenseBalancePage>
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Color(0xFF66706A),
+                          color: Color(0xFF4A4E46),
                           fontSize: 12,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
