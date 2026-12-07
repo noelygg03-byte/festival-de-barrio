@@ -774,7 +774,7 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
                   children: [
                     Expanded(
                       child: Text(
-                        'Gastos',
+                        'Gastos y balance',
                         style: TextStyle(
                           fontSize: phone ? 22 : 26,
                           letterSpacing: -0.3,

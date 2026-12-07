@@ -106,7 +106,7 @@ class _EditionWorkspaceState extends State<EditionWorkspace>
 
   static const _sections = [
     ('Agenda', Icons.calendar_month_rounded),
-    ('Gastos', Icons.receipt_long_rounded),
+    ('Gastos y balance', Icons.receipt_long_rounded),
     ('Archivos', Icons.folder_rounded),
     ('Equipo', Icons.groups_rounded),
   ];
