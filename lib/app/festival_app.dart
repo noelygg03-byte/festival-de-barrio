@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../features/auth/auth_link_error.dart';
 import '../features/auth/auth_page.dart';
 import '../features/editions/editions_page.dart';
 import '../shared/design/tokens.dart';
@@ -283,7 +284,7 @@ class _SessionGate extends StatelessWidget {
                   state?.signOutReason == SignOutReason.sessionMissing
               ? 'Tu sesión ha caducado. Inicia sesión de nuevo.'
               : snapshot.hasError
-              ? 'No se pudo restaurar la sesión. Inicia sesión de nuevo.'
+              ? authLinkErrorMessage(snapshot.error)
               : null;
           return AuthPage(sessionMessage: sessionMessage);
         }
