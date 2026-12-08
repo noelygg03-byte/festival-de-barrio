@@ -73,7 +73,10 @@ void main() {
   ) async {
     await tester.pumpWidget(_wrap(BalanceTab(edition: _edition)));
     expect(find.byType(SkeletonList), findsOneWidget);
-    await tester.pumpAndSettle(const Duration(seconds: 2));
+    // El fondo de noche está siempre animado: se avanza el reloj a mano.
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(find.textContaining('No se pudo cargar el balance'), findsOneWidget);
   });
 
@@ -451,7 +454,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Añadir actividad'), findsOneWidget);
-    expect(find.byType(PopupMenuButton<String>), findsNothing);
+    expect(find.byTooltip('Opciones de actividad'), findsNothing);
 
     await tester.pumpWidget(
       _wrap(
@@ -460,7 +463,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(PopupMenuButton<String>), findsOneWidget);
+    expect(find.byTooltip('Opciones de actividad'), findsOneWidget);
   });
 
   testWidgets('ExpensesTab muestra estado vacío', (tester) async {

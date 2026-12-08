@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../shared/design/tokens.dart';
 import '../../shared/format.dart';
+import '../../shared/widgets/night_background.dart';
 import '../../shared/widgets/skeleton.dart';
+import '../../shared/widgets/staggered_entrance.dart';
+import '../editions/edition_header.dart' show HeaderIconButton;
 import 'expense_repository.dart';
 
 import 'package:festival_de_barrio/shared/friendly_error.dart';
 
+/// Resumen del balance de toda la edición: gasto total y, para cada
+/// miembro, lo que ha pagado, lo que le corresponde y su saldo
+/// (pagado − asignado). La suma de los saldos es cero.
 class BalanceTab extends StatefulWidget {
   const BalanceTab({
     required this.edition,
@@ -99,176 +106,319 @@ class _BalanceTabState extends State<BalanceTab> {
 
   @override
   Widget build(BuildContext context) {
+    final phone = MediaQuery.sizeOf(context).width < 600;
+    final Widget body;
     if (loading) {
-      return const SingleChildScrollView(
+      body = const SingleChildScrollView(
         padding: EdgeInsets.all(16),
         child: SkeletonList(count: 3),
       );
-    }
-    if (error != null) {
-      return Center(
-        child: Text(
-          'No se pudo cargar el balance.\n$error',
-          textAlign: TextAlign.center,
+    } else if (error != null) {
+      body = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.cloud_off_rounded,
+                size: 44,
+                color: AppColors.mustard,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'No se pudo cargar el balance.\n$error',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.onNight,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: load,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Reintentar'),
+              ),
+            ],
+          ),
         ),
       );
-    }
-
-    return Padding(
-      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width > 900 ? 28 : 16),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Balance del festival',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Actualizar balance',
-                  onPressed: load,
-                  icon: const Icon(Icons.refresh),
-                ),
-              ],
+    } else {
+      body = LayoutBuilder(
+        builder: (context, constraints) => RefreshIndicator(
+          onRefresh: load,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              constraints.maxWidth >= 700 ? 24 : 16,
+              8,
+              constraints.maxWidth >= 700 ? 24 : 16,
+              28,
             ),
-            const SizedBox(height: 14),
-            Card(
-              color: const Color(0xFFFFF3CF),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Row(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(
-                      Icons.payments_outlined,
-                      color: Color(0xFF176B5B),
-                      size: 30,
-                    ),
-                    const SizedBox(width: 14),
-                    const Expanded(child: Text('Gasto total registrado')),
-                    Text(
-                      euro(total),
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
+                    _totalCard(phone),
+                    if (balanceTotal != 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Text(
+                          'Revisa el balance: la suma de saldos debería ser '
+                          '0,00 €.',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    SizedBox(height: phone ? 18 : 22),
+                    ...rows.indexed.map(
+                      (entry) => StaggeredEntrance(
+                        index: entry.$1,
+                        child: _memberCard(entry.$2, phone),
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-            if (balanceTotal != 0)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  'Revisa el balance: la suma de saldos debería ser 0,00 €.',
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
-            const SizedBox(height: 16),
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: rows.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (ctx, i) {
-                final r = rows[i],
-                    expenseBalance = r['balance_cents'] as int,
-                    name = r['display_name'] ?? 'Miembro';
-                final balance = expenseBalance;
-                return Card(
-                  color: balance > 0
-                      ? const Color(0xFFE5F8E8)
-                      : balance < 0
-                      ? const Color(0xFFFFE8E3)
-                      : Colors.white,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
+          ),
+        ),
+      );
+    }
+
+    // Mismo fondo de noche de feria y cabecera que «Mis pagos».
+    return Scaffold(
+      backgroundColor: AppColors.nightMid,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const NightBackground(),
+          SafeArea(
+            child: OnNight(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      phone ? 12 : 20,
+                      phone ? 10 : 14,
+                      phone ? 12 : 20,
+                      phone ? 8 : 12,
+                    ),
+                    child: Row(
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                name,
-                                style: const TextStyle(
+                        HeaderIconButton(
+                          icon: Icons.arrow_back_rounded,
+                          tooltip: 'Volver',
+                          onPressed: () => Navigator.maybePop(context),
+                        ),
+                        SizedBox(width: phone ? 12 : 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Balance de la edición',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: AppColors.onNight,
+                                  fontSize: phone ? 22 : 26,
+                                  letterSpacing: -0.3,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              Text(
+                                widget.edition['title'] as String? ?? '',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: AppColors.onNightSoft,
+                                  fontSize: phone ? 12.5 : 14,
                                   fontWeight: FontWeight.w700,
-                                  fontSize: 16,
                                 ),
                               ),
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                const Text(
-                                  'Saldo',
-                                  style: TextStyle(
-                                    color: Colors.black45,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                                Text(
-                                  euro(balance),
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: balance > 0
-                                        ? const Color(0xFF176B5B)
-                                        : balance < 0
-                                        ? const Color(0xFFAD543B)
-                                        : Colors.black54,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            _metric(
-                              'Ha pagado (gastos adelantados)',
-                              r['paid_cents'] as int,
-                            ),
-                            _metric('Le corresponde', r['owed_cents'] as int),
-                            Expanded(
-                              child: Text(
-                                balance > 0
-                                    ? 'Debe recibir'
-                                    : balance < 0
-                                    ? 'Debe aportar'
-                                    : 'Al día',
-                                textAlign: TextAlign.right,
-                                style: const TextStyle(color: Colors.black54),
-                              ),
-                            ),
-                          ],
-                        ),
+                        if (!loading && error == null)
+                          HeaderIconButton(
+                            icon: Icons.refresh_rounded,
+                            tooltip: 'Actualizar balance',
+                            onPressed: load,
+                          ),
                       ],
                     ),
                   ),
-                );
-              },
+                  Expanded(child: body),
+                ],
+              ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _metric(String label, int cents) => Expanded(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _totalCard(bool phone) => Container(
+    padding: EdgeInsets.all(phone ? 16 : 20),
+    decoration: BoxDecoration(
+      color: AppColors.greenDeep,
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: const Color(0x33FFFFFF)),
+    ),
+    child: Row(
       children: [
-        Text(
-          label,
-          style: const TextStyle(color: Colors.black45, fontSize: 12),
+        Container(
+          width: phone ? 44 : 50,
+          height: phone ? 44 : 50,
+          decoration: BoxDecoration(
+            color: const Color(0x26FFFFFF),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(
+            Icons.payments_rounded,
+            color: Colors.white,
+            size: phone ? 24 : 27,
+          ),
         ),
-        Text(euro(cents), style: const TextStyle(fontWeight: FontWeight.w600)),
+        SizedBox(width: phone ? 12 : 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Gasto total registrado',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: phone ? 14 : 15.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Suma de los saldos: ${euro(balanceTotal)}',
+                style: TextStyle(
+                  color: const Color(0xD9FFFFFF),
+                  fontSize: phone ? 12 : 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Text(
+          euro(total),
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: phone ? 20 : 24,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
       ],
     ),
+  );
+
+  Widget _memberCard(Map<String, dynamic> r, bool phone) {
+    final balance = r['balance_cents'] as int;
+    final name = (r['display_name'] as String?) ?? 'Miembro';
+    final color = balance > 0
+        ? const Color(0xFF176B5B)
+        : balance < 0
+        ? const Color(0xFFB3261E)
+        : const Color(0xFF4A4E46);
+    final label = balance > 0
+        ? 'Debe recibir'
+        : balance < 0
+        ? 'Debe aportar'
+        : 'Al día';
+    return Container(
+      margin: EdgeInsets.only(bottom: phone ? 10 : 12),
+      padding: EdgeInsets.all(phone ? 14 : 16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFEFA),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: phone ? 20 : 23,
+            backgroundColor: color.withValues(alpha: 0.12),
+            child: Text(
+              name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.w800,
+                fontSize: phone ? 16 : 18,
+              ),
+            ),
+          ),
+          SizedBox(width: phone ? 12 : 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: phone ? 15 : 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Ha pagado: ${euro(r['paid_cents'] as int)}',
+                  style: _detailStyle(phone),
+                ),
+                Text(
+                  'Le corresponde: ${euro(r['owed_cents'] as int)}',
+                  style: _detailStyle(phone),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${balance > 0 ? '+' : ''}${euro(balance)}',
+                style: TextStyle(
+                  color: color,
+                  fontSize: phone ? 16 : 18,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: TextStyle(
+                  color: color,
+                  fontSize: phone ? 12 : 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  TextStyle _detailStyle(bool phone) => TextStyle(
+    color: const Color(0xFF4A4E46),
+    fontSize: phone ? 12 : 13,
+    fontWeight: FontWeight.w600,
   );
 }

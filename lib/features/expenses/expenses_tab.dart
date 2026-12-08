@@ -12,6 +12,7 @@ import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/staggered_entrance.dart';
 import '../../shared/widgets/festival_dialog.dart';
 import '../../shared/widgets/workspace_insets.dart';
+import 'balance_tab.dart';
 import 'contribution_repository.dart';
 import 'expense_category_icon.dart';
 import 'expense_donut_chart.dart';
@@ -320,6 +321,13 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
       }
     }
   }
+
+  /// Abre el resumen del balance de toda la edición.
+  Future<void> _openBalance() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => BalanceTab(edition: widget.edition),
+    ),
+  );
 
   /// Abre «Mis pagos» con los gastos, el equipo y el reparto ya cargados.
   Future<void> _openMyPayments() => Navigator.of(context).push(
@@ -1129,6 +1137,17 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
                 onTap: _openMyPayments,
               ),
             ),
+          // Resumen del balance de toda la edición (quién debe a quién).
+          Padding(
+            padding: const EdgeInsets.only(left: 8),
+            child: _chip(
+              label: 'Balance',
+              selected: false,
+              icon: Icons.balance_rounded,
+              dropdown: false,
+              onTap: _openBalance,
+            ),
+          ),
         ],
       ),
     );

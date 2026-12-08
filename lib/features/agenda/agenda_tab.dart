@@ -114,7 +114,10 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
   List<Map<String, dynamic>> spaces = [];
   List<Map<String, dynamic>> resources = [];
   late DateTime selectedDate;
-  String get category => widget.selectedCategory ?? 'all';
+
+  /// Categoría elegida con el filtro de la propia agenda.
+  String? _pickedCategory;
+  String get category => _pickedCategory ?? widget.selectedCategory ?? 'all';
   // Sin conexión no se puede guardar nada: se ocultan añadir y editar.
   bool get canEdit =>
       !offline &&
@@ -749,6 +752,10 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
                             ),
                             SizedBox(height: _phone ? 10 : 14),
                           ],
+                          if (!loading && error == null && rows.isNotEmpty) ...[
+                            _buildCategoryFilter(),
+                            SizedBox(height: _phone ? 10 : 14),
+                          ],
                           _buildDateSelector(),
                           SizedBox(height: _phone ? 14 : 20),
                           if (loading)
@@ -896,6 +903,103 @@ class _AgendaTabState extends State<AgendaTab> with WidgetsBindingObserver {
           },
         ),
       ],
+    );
+  }
+
+  /// Filtro por categoría: «Todas» y un desplegable con las categorías que
+  /// tienen actividades en esta edición.
+  Widget _buildCategoryFilter() {
+    final present = {for (final a in rows) a['category'] as String?}
+      ..remove(null);
+    final options = agendaCategoryLabels.entries
+        .where((entry) => present.contains(entry.key))
+        .toList();
+    final label = category == 'all'
+        ? 'Categoría'
+        : (agendaCategoryLabels[category] ?? 'Categoría');
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          _categoryChip(
+            label: 'Todas',
+            selected: category == 'all',
+            onTap: () => setState(() => _pickedCategory = 'all'),
+          ),
+          const SizedBox(width: 8),
+          PopupMenuButton<String>(
+            tooltip: 'Filtrar por categoría',
+            initialValue: category,
+            onSelected: (value) => setState(() => _pickedCategory = value),
+            itemBuilder: (_) => [
+              const PopupMenuItem(
+                value: 'all',
+                child: Text('Todas las categorías'),
+              ),
+              for (final entry in options)
+                PopupMenuItem(value: entry.key, child: Text(entry.value)),
+            ],
+            child: _categoryChip(
+              label: label,
+              selected: category != 'all',
+              icon: Icons.filter_list_rounded,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _categoryChip({
+    required String label,
+    required bool selected,
+    VoidCallback? onTap,
+    IconData? icon,
+  }) {
+    final foreground = selected ? Colors.white : AppColors.ink;
+    final content = AnimatedContainer(
+      duration: AppMotion.fast,
+      padding: _phone
+          ? const EdgeInsets.symmetric(horizontal: 13, vertical: 7)
+          : const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+      decoration: BoxDecoration(
+        color: selected ? AppColors.green : Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: selected ? AppColors.greenLight : Colors.white,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: _phone ? 15 : 17, color: foreground),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              color: foreground,
+              fontSize: _phone ? 12.5 : 13.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          if (icon != null) ...[
+            const SizedBox(width: 2),
+            Icon(
+              Icons.arrow_drop_down_rounded,
+              size: _phone ? 18 : 20,
+              color: foreground,
+            ),
+          ],
+        ],
+      ),
+    );
+    if (onTap == null) return content;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(onTap: onTap, child: content),
     );
   }
 
