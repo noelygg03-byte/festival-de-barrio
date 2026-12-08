@@ -25,6 +25,6 @@
 
 ## Resultado local (08-12-2026)
 
-- `flutter test`: **100 pruebas superadas** y **7 pruebas de integración omitidas** por falta de credenciales de un proyecto Supabase de pruebas.
+- `flutter test`: **101 pruebas superadas** y **7 pruebas de integración omitidas** por falta de credenciales de un proyecto Supabase de pruebas.
 - `flutter analyze`: **sin problemas**.
 - Despliegue web (GitHub Actions «Publicar web»): **completado correctamente** en https://festivaldebarrio.es.

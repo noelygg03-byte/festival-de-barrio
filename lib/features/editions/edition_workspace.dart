@@ -304,7 +304,14 @@ class _EditionWorkspaceState extends State<EditionWorkspace>
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo guardar la edición: $error')),
+          SnackBar(
+            content: Text(
+              friendlyError(
+                error,
+                'No se pudo guardar la edición. Inténtalo de nuevo.',
+              ),
+            ),
+          ),
         );
       }
     } finally {

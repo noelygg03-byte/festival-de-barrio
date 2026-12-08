@@ -36,6 +36,19 @@ void main() {
     );
   });
 
+  test('fechas que dejan actividades fuera', () {
+    expect(
+      friendlyError(
+        const PostgrestException(
+          message: 'El nuevo intervalo dejaria actividades fuera de la edicion',
+          code: '22023',
+        ),
+        'respaldo',
+      ),
+      contains('No se pueden cambiar las fechas'),
+    );
+  });
+
   test('sin conexión', () {
     expect(
       friendlyError(Exception('ClientException: Failed to fetch'), fallback),

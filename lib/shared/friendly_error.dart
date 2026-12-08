@@ -27,6 +27,12 @@ String friendlyError(Object error, String fallback, {bool log = true}) {
           'hora u otro espacio.';
     }
     if (code == '23505') return 'Ya existe uno con ese nombre en esta edición.';
+    // Trigger validate_edition_date_change: el nuevo intervalo deja
+    // actividades fuera.
+    if (message.contains('actividades fuera')) {
+      return 'No se pueden cambiar las fechas: hay actividades fuera del nuevo '
+          'intervalo. Cámbialas de día o elimínalas primero.';
+    }
     if (message.contains('archivad')) {
       return 'La edición está archivada y no se puede modificar.';
     }

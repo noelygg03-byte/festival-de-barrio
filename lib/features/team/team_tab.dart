@@ -95,7 +95,15 @@ class _TeamTabState extends State<TeamTab> {
       if (mounted) {
         setState(() => loading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo cargar el equipo: $error')),
+          SnackBar(
+            content: Text(
+              friendlyError(
+                error,
+                'No se pudo cargar el equipo. Revisa tu conexión e inténtalo '
+                'de nuevo.',
+              ),
+            ),
+          ),
         );
       }
     }

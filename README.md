@@ -127,7 +127,7 @@ La app usa el origen actual en web para los enlaces de confirmación y recuperac
 flutter test test/agenda_permissions_test.dart test/expense_math_test.dart test/unit test/widget
 
 # Suite completa: también incluye integración; sin credenciales de prueba,
-# sus 7 pruebas se omiten y se ejecutan las 100 pruebas locales.
+# sus 7 pruebas se omiten y se ejecutan las 101 pruebas locales.
 flutter test
 
 # Integración RPC/seguridad (requieren proyecto Supabase de pruebas y cuentas confirmadas)
@@ -146,7 +146,7 @@ flutter test test/integration/supabase_integration_test.dart \
 
 Las pruebas de integración de reservas (`test/integration/bookings_integration_test.dart`) usan las mismas variables `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `TEST_OWNER_EMAIL` y `TEST_OWNER_PASSWORD`.
 
-Última verificación local (08-12-2026): **100 pruebas superadas** y **7 pruebas de integración omitidas** por falta de credenciales de Supabase de pruebas. `flutter analyze` no encontró problemas.
+Última verificación local (08-12-2026): **101 pruebas superadas** y **7 pruebas de integración omitidas** por falta de credenciales de Supabase de pruebas. `flutter analyze` no encontró problemas.
 
 | Criterio de aceptación | Prueba |
 | --- | --- |
