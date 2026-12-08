@@ -434,6 +434,31 @@ class _EditionWorkspaceState extends State<EditionWorkspace>
       return;
     }
     if (busy) return;
+    if (value == 'archive_festival_edition') {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => FestivalDialog(
+          icon: Icons.inventory_2_outlined,
+          title: const Text('Archivar edición'),
+          content: Text(
+            '¿Archivar «${edition['title']}»? Los miembros podrán '
+            'consultarla, pero no modificarla. Podrás reactivarla cuando '
+            'quieras.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Archivar'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
     setState(() => busy = true);
     try {
       await Supabase.instance.client.rpc(value, params: {'p_edition_id': id});
