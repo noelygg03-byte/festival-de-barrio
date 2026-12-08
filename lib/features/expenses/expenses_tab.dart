@@ -1123,7 +1123,7 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
               child: _chip(
                 label: categoryLabel,
                 selected: category != 'all',
-                icon: Icons.category_outlined,
+                icon: Icons.filter_list_rounded,
               ),
             ),
           ),
