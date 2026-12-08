@@ -13,7 +13,8 @@ import 'package:festival_de_barrio/shared/friendly_error.dart';
 
 /// Resumen del balance de toda la edición: gasto total y, para cada
 /// miembro, lo que ha pagado, lo que le corresponde y su saldo
-/// (pagado − asignado). La suma de los saldos es cero.
+/// (pagado − asignado), descontando los pagos con Stripe ya cobrados.
+/// La suma de los saldos es cero.
 class BalanceTab extends StatefulWidget {
   const BalanceTab({
     required this.edition,
@@ -77,16 +78,50 @@ class _BalanceTabState extends State<BalanceTab> {
       final names = {
         for (final profile in profiles) profile['id']: profile['display_name'],
       };
+      // Los pagos con Stripe ya cobrados saldan parte de la deuda: quien paga
+      // sube su saldo y quien adelantó el gasto lo baja en lo que ha recibido.
+      // Solo se descuentan al mostrarlos; la vista de la base no cambia.
+      final payerByExpense = {
+        for (final expense in expenses)
+          expense['id'] as String: expense['paid_by'] as String?,
+      };
+      final contributions = List<Map<String, dynamic>>.from(
+        await db
+            .from('edition_contributions')
+            .select('expense_id,user_id,amount_cents')
+            .eq('edition_id', id)
+            .eq('status', 'paid'),
+      );
+      final sent = <String, int>{}, received = <String, int>{};
+      for (final c in contributions) {
+        final payer = payerByExpense[c['expense_id']];
+        final userId = c['user_id'] as String?;
+        if (payer == null || userId == null) continue;
+        final cents = (c['amount_cents'] as num?)?.toInt() ?? 0;
+        sent[userId] = (sent[userId] ?? 0) + cents;
+        received[payer] = (received[payer] ?? 0) + cents;
+      }
+      final adjusted = r.map((row) {
+        final userId = row['user_id'] as String;
+        final stripeSent = sent[userId] ?? 0;
+        final stripeReceived = received[userId] ?? 0;
+        return {
+          ...row,
+          'display_name': names[userId],
+          'stripe_sent_cents': stripeSent,
+          'stripe_received_cents': stripeReceived,
+          'balance_cents':
+              (row['balance_cents'] as int) + stripeSent - stripeReceived,
+        };
+      }).toList();
       if (mounted) {
         setState(() {
-          rows = r
-              .map((row) => {...row, 'display_name': names[row['user_id']]})
-              .toList();
+          rows = adjusted;
           total = expenses.fold<int>(
             0,
             (p, e) => p + (e['amount_cents'] as int),
           );
-          balanceTotal = r.fold<int>(
+          balanceTotal = adjusted.fold<int>(
             0,
             (p, row) => p + (row['balance_cents'] as int),
           );
@@ -329,6 +364,8 @@ class _BalanceTabState extends State<BalanceTab> {
 
   Widget _memberCard(Map<String, dynamic> r, bool phone) {
     final balance = r['balance_cents'] as int;
+    final stripeSent = (r['stripe_sent_cents'] as int?) ?? 0;
+    final stripeReceived = (r['stripe_received_cents'] as int?) ?? 0;
     final name = (r['display_name'] as String?) ?? 'Miembro';
     final color = balance > 0
         ? const Color(0xFF176B5B)
@@ -385,6 +422,16 @@ class _BalanceTabState extends State<BalanceTab> {
                   'Le corresponde: ${euro(r['owed_cents'] as int)}',
                   style: _detailStyle(phone),
                 ),
+                if (stripeSent > 0)
+                  Text(
+                    'Pagado con Stripe: ${euro(stripeSent)}',
+                    style: _detailStyle(phone),
+                  ),
+                if (stripeReceived > 0)
+                  Text(
+                    'Recibido por Stripe: ${euro(stripeReceived)}',
+                    style: _detailStyle(phone),
+                  ),
               ],
             ),
           ),
