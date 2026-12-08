@@ -1071,7 +1071,30 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
     final categoryLabel = category == 'all'
         ? 'Categoría'
         : (categories[category] ?? 'Categoría');
-    return SingleChildScrollView(
+    final phone = _phone;
+    final actions = <Widget>[
+      // Lo que ha pagado quien mira con Stripe, con sus recibos.
+      if (db.auth.currentUser != null)
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: _chip(
+            label: 'Mis pagos',
+            selected: false,
+            icon: Icons.receipt_long_rounded,
+            dropdown: false,
+            onTap: _openMyPayments,
+          ),
+        ),
+      // Resumen del balance de toda la edición (quién debe a quién).
+      _chip(
+        label: 'Balance total',
+        selected: false,
+        icon: Icons.balance_rounded,
+        dropdown: false,
+        onTap: _openBalance,
+      ),
+    ];
+    final filters = SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
@@ -1125,31 +1148,26 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
                 icon: Icons.person_outline_rounded,
               ),
             ),
-          // Lo que ha pagado quien mira con Stripe, con sus recibos.
-          if (db.auth.currentUser != null)
-            Padding(
-              padding: EdgeInsets.only(left: members.length > 1 ? 8 : 0),
-              child: _chip(
-                label: 'Mis pagos',
-                selected: false,
-                icon: Icons.receipt_long_rounded,
-                dropdown: false,
-                onTap: _openMyPayments,
-              ),
-            ),
-          // Resumen del balance de toda la edición (quién debe a quién).
-          Padding(
-            padding: const EdgeInsets.only(left: 8),
-            child: _chip(
-              label: 'Balance',
-              selected: false,
-              icon: Icons.balance_rounded,
-              dropdown: false,
-              onTap: _openBalance,
-            ),
-          ),
+          if (!phone) ...[
+            if (members.length > 1) const SizedBox(width: 8),
+            ...actions,
+          ],
         ],
       ),
+    );
+    if (!phone) return filters;
+    // En el móvil los accesos van en su propia fila para que se vean sin
+    // desplazar los filtros.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        filters,
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: actions),
+        ),
+      ],
     );
   }
 
