@@ -71,7 +71,7 @@ class AdminDonut extends StatelessWidget {
                     centerLabel,
                     style: const TextStyle(
                       fontSize: 11.5,
-                      color: AppColors.inkSoft,
+                      color: AppColors.inkSubtitle,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -120,7 +120,7 @@ class AdminDonut extends StatelessWidget {
                                   '${(segment.value * 100 / total).round()} %',
                         style: const TextStyle(
                           fontSize: 12.5,
-                          color: AppColors.inkSoft,
+                          color: AppColors.inkSubtitle,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -259,7 +259,7 @@ void _drawText(
   Offset at, {
   String? fontFamily,
   double size = 10.5,
-  Color color = AppColors.inkSoft,
+  Color color = AppColors.inkSubtitle,
   FontWeight weight = FontWeight.w600,
   TextAlign align = TextAlign.center,
 }) {

@@ -141,7 +141,7 @@ class _AdminPageState extends State<AdminPage> {
                 const Text(
                   'Le llegará un correo de Festival de Barrio. Al abrirlo '
                   'elegirá su contraseña y ya podrá entrar.',
-                  style: TextStyle(color: AppColors.inkSoft, height: 1.35),
+                  style: TextStyle(color: AppColors.inkSubtitle, height: 1.35),
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
@@ -641,7 +641,7 @@ class _AdminPageState extends State<AdminPage> {
                   'pagos con Stripe de Festival de Barrio.',
                   style: const TextStyle(
                     fontSize: 14,
-                    color: AppColors.inkSoft,
+                    color: AppColors.inkSubtitle,
                     height: 1.35,
                   ),
                 ),
@@ -988,7 +988,7 @@ class _AdminPageState extends State<AdminPage> {
           child: Center(
             child: Text(
               emptyText,
-              style: const TextStyle(color: AppColors.inkSoft),
+              style: const TextStyle(color: AppColors.inkSubtitle),
             ),
           ),
         )
@@ -1007,7 +1007,7 @@ class _AdminPageState extends State<AdminPage> {
                   : 'Mostrando ${current * pageSize + 1}–'
                         '${current * pageSize + visible.length} de ${rows.length}',
               style: const TextStyle(
-                color: AppColors.inkSoft,
+                color: AppColors.inkSubtitle,
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
               ),
@@ -1315,7 +1315,7 @@ class _AdminPageState extends State<AdminPage> {
           _badge('Cuenta desactivada', AppColors.danger,
               const Color(0xFFFBE3E1), icon: Icons.block_rounded),
         if (debt['edition_archived'] == true)
-          _badge('Edición archivada', AppColors.inkSoft,
+          _badge('Edición archivada', AppColors.inkSubtitle,
               const Color(0xFFEDF0EA)),
       ],
       compact: compact,
@@ -1353,9 +1353,9 @@ class _AdminPageState extends State<AdminPage> {
               icon: Icons.check_circle_rounded),
           'pending' => _badge('Pago sin terminar', const Color(0xFF8A5A00),
               const Color(0xFFFFF1D6)),
-          'expired' => _badge('Caducado', AppColors.inkSoft,
+          'expired' => _badge('Caducado', AppColors.inkSubtitle,
               const Color(0xFFEDF0EA)),
-          _ => _badge(status, AppColors.inkSoft, const Color(0xFFEDF0EA)),
+          _ => _badge(status, AppColors.inkSubtitle, const Color(0xFFEDF0EA)),
         },
       ],
       compact: compact,
@@ -1527,7 +1527,7 @@ class _AdminPageState extends State<AdminPage> {
               padding: EdgeInsets.symmetric(vertical: 12),
               child: Text(
                 'Todavía no hay actividad.',
-                style: TextStyle(color: AppColors.inkSoft),
+                style: TextStyle(color: AppColors.inkSubtitle),
               ),
             )
           else
@@ -1588,7 +1588,7 @@ class _AdminPageState extends State<AdminPage> {
                         text: '  ${_relative(item['happened_at'])}',
                         style: const TextStyle(
                           fontSize: 11.5,
-                          color: AppColors.inkSoft,
+                          color: AppColors.inkSubtitle,
                         ),
                       ),
                     ],
@@ -1601,7 +1601,7 @@ class _AdminPageState extends State<AdminPage> {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 12.5,
-                      color: AppColors.inkSoft,
+                      color: AppColors.inkSubtitle,
                     ),
                   ),
               ],
@@ -1768,7 +1768,7 @@ class _StatCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 12.5,
-                  color: AppColors.inkSoft,
+                  color: AppColors.inkSubtitle,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1785,7 +1785,7 @@ class _StatCard extends StatelessWidget {
                 detail,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: AppColors.inkSoft),
+                style: const TextStyle(fontSize: 12, color: AppColors.inkSubtitle),
               ),
             ],
           ),
@@ -1822,7 +1822,7 @@ class _Initials extends StatelessWidget {
         initials.isEmpty ? '?' : initials,
         style: TextStyle(
           fontWeight: FontWeight.w900,
-          color: muted ? AppColors.inkSoft : AppColors.ink,
+          color: muted ? AppColors.inkSubtitle : AppColors.ink,
         ),
       ),
     );
@@ -1889,7 +1889,7 @@ class _Row extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 13,
-                    color: AppColors.inkSoft,
+                    color: AppColors.inkSubtitle,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -1897,7 +1897,7 @@ class _Row extends StatelessWidget {
               const SizedBox(height: 3),
               Text(
                 details,
-                style: const TextStyle(fontSize: 12, color: Color(0xFF66756C)),
+                style: const TextStyle(fontSize: 12, color: AppColors.inkSubtitle),
               ),
             ],
           ),

@@ -10,6 +10,9 @@ abstract final class AppColors {
   static const mint = Color(0xFFD8F6D8);
   static const ink = Color(0xFF10251D);
   static const inkSoft = Color(0xFF44534B);
+  /// Subtítulos y textos secundarios del panel de superadministración:
+  /// más oscuro que [inkSoft] para que se lean bien en letra pequeña.
+  static const inkSubtitle = Color(0xFF26342C);
   static const cream = Color(0xFFFFFCF4);
   static const sand = Color(0xFFF9F5E9);
   static const paper = Color(0xFFFFF5DF);
