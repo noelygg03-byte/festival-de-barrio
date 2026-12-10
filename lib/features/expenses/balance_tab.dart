@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../shared/design/tokens.dart';
+import '../../shared/disabled_members.dart';
 import '../../shared/format.dart';
 import '../../shared/widgets/night_background.dart';
 import '../../shared/widgets/skeleton.dart';
@@ -78,6 +79,7 @@ class _BalanceTabState extends State<BalanceTab> {
       final names = {
         for (final profile in profiles) profile['id']: profile['display_name'],
       };
+      final disabled = await loadDisabledMembers(db, id);
       // Los pagos con Stripe ya cobrados saldan parte de la deuda: quien paga
       // sube su saldo y quien adelantó el gasto lo baja en lo que ha recibido.
       // Solo se descuentan al mostrarlos; la vista de la base no cambia.
@@ -108,6 +110,7 @@ class _BalanceTabState extends State<BalanceTab> {
         return {
           ...row,
           'display_name': names[userId],
+          'disabled': disabled.contains(userId),
           'stripe_sent_cents': stripeSent,
           'stripe_received_cents': stripeReceived,
           'balance_cents':
@@ -413,6 +416,10 @@ class _BalanceTabState extends State<BalanceTab> {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
+                if (r['disabled'] == true) ...[
+                  const SizedBox(height: 4),
+                  DisabledAccountTag(small: phone),
+                ],
                 const SizedBox(height: 3),
                 Text(
                   'Ha pagado: ${euro(r['paid_cents'] as int)}',

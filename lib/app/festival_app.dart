@@ -3,6 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../features/auth/auth_link_error.dart';
+import '../features/admin/admin_page.dart';
+import '../features/admin/admin_repository.dart';
 import '../features/auth/auth_page.dart';
 import '../features/editions/editions_page.dart';
 import '../shared/design/tokens.dart';
@@ -289,8 +291,47 @@ class _SessionGate extends StatelessWidget {
           return AuthPage(sessionMessage: sessionMessage);
         }
 
-        return const EditionsPage();
+        // Invitada desde el panel de administración: primero elige su
+        // contraseña.
+        if (auth.currentUser?.userMetadata?['needs_password'] == true) {
+          return const AuthPage(recoveryMode: true, inviteMode: true);
+        }
+
+        // La superadministración entra directamente en su panel; el resto
+        // de cuentas, en sus ediciones. La clave por usuario hace que, al
+        // cambiar de cuenta, se vuelva a comprobar.
+        return _HomeGate(key: ValueKey(auth.currentUser?.id));
       },
     );
   }
+}
+
+/// Decide la pantalla principal según el tipo de cuenta.
+class _HomeGate extends StatefulWidget {
+  const _HomeGate({super.key});
+
+  @override
+  State<_HomeGate> createState() => _HomeGateState();
+}
+
+class _HomeGateState extends State<_HomeGate> {
+  late final Future<bool> _isSuperadmin = AdminRepository(
+    Supabase.instance.client,
+  ).isSuperadmin().catchError((_) => false);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<bool>(
+    future: _isSuperadmin,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const Scaffold(
+          backgroundColor: AppColors.nightMid,
+          body: Center(
+            child: CircularProgressIndicator(color: AppColors.onNight),
+          ),
+        );
+      }
+      return snapshot.data == true ? const AdminPage() : const EditionsPage();
+    },
+  );
 }

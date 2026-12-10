@@ -151,6 +151,19 @@ reset = pagina(
     "Si no has pedido cambiar la contraseña, ignora este correo: tu cuenta sigue segura.",
 )
 
+# ---------- Supabase Auth: invitación desde el panel de administración ----------
+invitacion_cuenta = pagina(
+    "Te han invitado a Festival de Barrio",
+    "Activa tu cuenta y elige tu contraseña.",
+    "¡Te damos la bienvenida! 🎪",
+    parrafo("La administración de <strong>Festival de Barrio</strong> te ha creado una cuenta para que organices el festival con tu equipo.")
+    + parrafo("Pulsa el botón, elige tu contraseña y ya podrás entrar:")
+    + boton(CONF_URL, "Activar mi cuenta")
+    + enlace_alternativo(CONF_URL),
+    "Si no esperabas esta invitación, puedes ignorar este correo.",
+)
+open("invitacion_cuenta.html", "w", encoding="utf-8").write(invitacion_cuenta)
+
 open("confirmacion.html", "w", encoding="utf-8").write(confirmacion)
 open("reset.html", "w", encoding="utf-8").write(reset)
 

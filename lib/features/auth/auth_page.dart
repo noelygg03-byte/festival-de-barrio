@@ -6,9 +6,18 @@ import 'auth_repository.dart';
 import 'ferris_wheel_background.dart';
 
 class AuthPage extends StatefulWidget {
-  const AuthPage({this.recoveryMode = false, this.sessionMessage, super.key});
+  const AuthPage({
+    this.recoveryMode = false,
+    this.inviteMode = false,
+    this.sessionMessage,
+    super.key,
+  });
 
   final bool recoveryMode;
+
+  /// Cuenta creada por invitación del panel de administración: la persona
+  /// entra desde el correo y elige su contraseña por primera vez.
+  final bool inviteMode;
   final String? sessionMessage;
 
   @override
@@ -261,7 +270,7 @@ class _AuthPageState extends State<AuthPage>
         children: [
           if (recovery)
             Text(
-              'Recuperar contraseña',
+              widget.inviteMode ? 'Activa tu cuenta' : 'Recuperar contraseña',
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: Color(0xFF10251D),
@@ -305,7 +314,9 @@ class _AuthPageState extends State<AuthPage>
             const SizedBox(height: 5),
             Text(
               recovery
-                  ? 'Elige una contraseña para volver a tu cuenta.'
+                  ? (widget.inviteMode
+                        ? 'Te han invitado a Festival de Barrio. Elige tu contraseña para entrar.'
+                        : 'Elige una contraseña para volver a tu cuenta.')
                   : _register
                   ? 'Crea tu cuenta para coordinar la próxima edición.'
                   : 'Organiza el festival junto a tu equipo.',

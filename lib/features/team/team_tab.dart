@@ -7,6 +7,7 @@ import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/staggered_entrance.dart';
 import '../../shared/design/tokens.dart';
 import '../../shared/widgets/festival_dialog.dart';
+import '../../shared/disabled_members.dart';
 import '../../shared/widgets/workspace_insets.dart';
 import 'invitation_created_page.dart';
 
@@ -66,6 +67,7 @@ class _TeamTabState extends State<TeamTab> {
       final names = {
         for (final profile in profiles) profile['id']: profile['display_name'],
       };
+      final disabled = await loadDisabledMembers(db, id);
       List<Map<String, dynamic>> i = [];
       // RLS intentionally exposes invitation details only to the owner.
       // Members still need the member list even when this query is forbidden.
@@ -84,6 +86,7 @@ class _TeamTabState extends State<TeamTab> {
                 (member) => {
                   ...member,
                   'display_name': names[member['user_id']],
+                  'disabled': disabled.contains(member['user_id']),
                 },
               )
               .toList();
@@ -404,6 +407,10 @@ class _TeamTabState extends State<TeamTab> {
                       ),
                     ],
                   ),
+                  if (member['disabled'] == true) ...[
+                    SizedBox(height: phone ? 3 : 4),
+                    DisabledAccountTag(small: phone),
+                  ],
                 ],
               ),
             ),

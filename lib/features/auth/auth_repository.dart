@@ -30,7 +30,11 @@ class AuthRepository {
       client.auth.resetPasswordForEmail(email, redirectTo: redirectUri);
 
   Future<void> updatePassword(String password) async {
-    await client.auth.updateUser(UserAttributes(password: password));
+    // needs_password: lo marca la invitación del panel de administración
+    // hasta que la persona elige su contraseña.
+    await client.auth.updateUser(
+      UserAttributes(password: password, data: {'needs_password': false}),
+    );
   }
 
   Future<void> signOut() => client.auth.signOut();
@@ -97,6 +101,11 @@ String authErrorMessage(Object error, {bool recovery = false}) {
     if (code.contains('redirect_not_allowed') ||
         (message.contains('redirect url') && message.contains('not allowed'))) {
       return 'El enlace de retorno no está autorizado. Revisa las Redirect URLs de Auth en Supabase.';
+    }
+    // Cuenta desactivada desde el panel de administración.
+    if (code.contains('user_banned') || message.contains('banned')) {
+      return 'Esta cuenta está desactivada. Contacta con la administración '
+          'de Festival de Barrio si crees que es un error.';
     }
     // Va antes que la contraseña débil: el texto de Supabase también
     // empieza por "password should be".
