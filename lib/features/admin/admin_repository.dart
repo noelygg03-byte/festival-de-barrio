@@ -52,6 +52,83 @@ class AdminRepository {
         body: {'name': name, 'email': email},
       );
 
+  /// Listados de solo lectura de una edición: actividades, documentos (sin
+  /// la ruta del archivo) y gastos.
+  Future<Map<String, dynamic>> editionItems(String editionId) async {
+    final result = await client.rpc(
+      'admin_edition_items',
+      params: {'p_edition_id': editionId},
+    );
+    return Map<String, dynamic>.from(result as Map);
+  }
+
+  /// Ficha de una edición: datos, miembros y qué impide borrarla.
+  Future<Map<String, dynamic>> editionDetail(String editionId) async {
+    final result = await client.rpc(
+      'admin_edition_detail',
+      params: {'p_edition_id': editionId},
+    );
+    return Map<String, dynamic>.from(result as Map);
+  }
+
+  /// Ficha de una cuenta: sus ediciones, su historial y qué impide borrarla.
+  Future<Map<String, dynamic>> userDetail(String userId) async {
+    final result = await client.rpc(
+      'admin_user_detail',
+      params: {'p_user_id': userId},
+    );
+    return Map<String, dynamic>.from(result as Map);
+  }
+
+  Future<void> updateEdition({
+    required String editionId,
+    required String title,
+    required String venue,
+    required DateTime start,
+    required DateTime end,
+    String? description,
+  }) => client.rpc(
+    'admin_update_edition',
+    params: {
+      'p_edition_id': editionId,
+      'p_title': title,
+      'p_venue': venue,
+      'p_start_date': _date(start),
+      'p_end_date': _date(end),
+      'p_description': description,
+    },
+  );
+
+  Future<void> changeMemberRole(
+    String editionId,
+    String userId,
+    String role,
+  ) => client.rpc(
+    'admin_change_member_role',
+    params: {'p_edition_id': editionId, 'p_user_id': userId, 'p_role': role},
+  );
+
+  /// Quita a alguien de una edición (solo si no tiene gastos en ella).
+  Future<void> removeMember(String editionId, String userId) => client.rpc(
+    'admin_remove_member',
+    params: {'p_edition_id': editionId, 'p_user_id': userId},
+  );
+
+  /// Borra una edición archivada sin documentos ni pagos de Stripe.
+  Future<void> deleteEdition(String editionId) => client.rpc(
+    'admin_delete_edition',
+    params: {'p_edition_id': editionId},
+  );
+
+  /// Borra una cuenta sin historial. Si tiene historial hay que desactivarla.
+  Future<void> deleteUser(String userId) =>
+      client.rpc('admin_delete_user', params: {'p_user_id': userId});
+
+  static String _date(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
   /// Archiva (o reactiva) cualquier edición. No borra nada.
   Future<void> setEditionArchived(
     String editionId, {
@@ -86,13 +163,35 @@ String adminErrorMessage(Object error, String fallback) {
     };
   }
   if (error is PostgrestException) {
-    final message = error.message.toLowerCase();
-    if (error.code == '22023') {
-      return 'No puedes desactivar tu propia cuenta.';
+    final raw = error.message;
+    final message = raw.toLowerCase();
+    // Motivos que da la base de datos al impedir un borrado
+    // («No se puede eliminar: Tiene pagos con Stripe, …»).
+    if (raw.startsWith('No se puede')) return '$raw.';
+    if (message.contains('actividades fuera')) {
+      return 'No se pueden cambiar las fechas: hay actividades fuera del '
+          'nuevo intervalo.';
     }
     if (message.contains('superadministracion') &&
         message.contains('desactivar')) {
       return 'No se puede desactivar una cuenta de superadministración.';
+    }
+    if (message.contains('propia cuenta')) {
+      return message.contains('eliminar')
+          ? 'No puedes eliminar tu propia cuenta.'
+          : 'No puedes desactivar tu propia cuenta.';
+    }
+    if (message.contains('obligatorios')) {
+      return 'El título y el recinto son obligatorios.';
+    }
+    if (message.contains('fechas no son validas')) {
+      return 'La fecha de fin no puede ser anterior a la de inicio.';
+    }
+    if (message.contains('solo se pueden eliminar ediciones archivadas')) {
+      return 'Solo se pueden eliminar ediciones archivadas. Archívala primero.';
+    }
+    if (message.contains('reactivala para editarla')) {
+      return 'La edición está archivada: reactívala para editarla.';
     }
     if (error.code == '55000') {
       return 'La edición ya estaba en ese estado. Actualiza el panel.';

@@ -14,8 +14,8 @@ import '../../shared/widgets/night_background.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../auth/auth_repository.dart';
 import '../editions/edition_header.dart' show HeaderIconButton;
-import '../expenses/expense_receipt.dart';
 import 'admin_charts.dart';
+import 'admin_details.dart';
 import 'admin_repository.dart';
 
 /// Panel de administración de la plataforma (solo superadmin).
@@ -240,47 +240,9 @@ class _AdminPageState extends State<AdminPage> {
   /// Recibo en PDF de lo que una persona ha pagado de un gasto (el mismo
   /// recibo que ve ella en «Mis pagos»).
   Future<void> downloadReceipt(Map<String, dynamic> payment) async {
-    final related = payments
-        .where(
-          (p) =>
-              p['status'] == 'paid' &&
-              p['expense_id'] == payment['expense_id'] &&
-              p['user_id'] == payment['user_id'],
-        )
-        .toList();
-    if (related.isEmpty) related.add(payment);
     setState(() => busyId = payment['id'] as String);
     try {
-      final share = (payment['share_cents'] as num?)?.toInt() ?? 0;
-      final paidTotal = related.fold<int>(
-        0,
-        (sum, p) => sum + ((p['amount_cents'] as num?)?.toInt() ?? 0),
-      );
-      await downloadExpenseReceipt(
-        ExpenseReceiptData(
-          receiptNumber: (related.first['id'] as String)
-              .replaceAll('-', '')
-              .substring(0, 8)
-              .toUpperCase(),
-          editionTitle: payment['edition_title'] as String? ?? 'Festival de Barrio',
-          expenseTitle: payment['expense_title'] as String? ?? 'Gasto',
-          category: payment['expense_category'] as String?,
-          expenseDate: payment['expense_date'] as String?,
-          memberName: payment['user_name'] as String? ?? 'Miembro',
-          payerName: payment['payer_name'] as String? ?? 'Miembro',
-          shareCents: share > 0 ? share : paidTotal,
-          payments: [
-            for (final p in related)
-              ReceiptPayment(
-                amountCents: (p['amount_cents'] as num?)?.toInt() ?? 0,
-                paidAt:
-                    DateTime.tryParse(p['paid_at'] as String? ?? '')?.toLocal() ??
-                    DateTime.now(),
-                reference: p['payment_intent_id'] as String?,
-              ),
-          ],
-        ),
-      );
+      await downloadAdminReceipt(payment, payments);
     } catch (e) {
       _snack(adminErrorMessage(e, 'No se pudo crear el recibo. Inténtalo de nuevo.'));
     } finally {
@@ -362,6 +324,24 @@ class _AdminPageState extends State<AdminPage> {
       ),
     );
     return ok == true;
+  }
+
+  Future<void> openUser(Map<String, dynamic> user) async {
+    final changed = await showAdminUserDetail(
+      context,
+      repo,
+      user['id'] as String,
+    );
+    if (changed) await load();
+  }
+
+  Future<void> openEdition(Map<String, dynamic> edition) async {
+    final changed = await showAdminEditionDetail(
+      context,
+      repo,
+      edition['id'] as String,
+    );
+    if (changed) await load();
   }
 
   Future<void> toggleUser(Map<String, dynamic> user) async {
@@ -1113,11 +1093,20 @@ class _AdminPageState extends State<AdminPage> {
       details: details,
       badges: badges,
       compact: compact,
+      onTap: () => openUser(user),
       trailing: isAdmin
           ? const SizedBox(width: 40)
           : _menu(
               busy: busyId == user['id'],
               items: [
+                const PopupMenuItem(
+                  value: 'detail',
+                  child: ListTile(
+                    dense: true,
+                    leading: Icon(Icons.badge_outlined),
+                    title: Text('Ver ficha (ediciones, borrar…)'),
+                  ),
+                ),
                 if (status == 'disabled')
                   const PopupMenuItem(
                     value: 'toggle',
@@ -1140,7 +1129,8 @@ class _AdminPageState extends State<AdminPage> {
                     ),
                   ),
               ],
-              onSelected: (_) => toggleUser(user),
+              onSelected: (v) =>
+                  v == 'detail' ? openUser(user) : toggleUser(user),
             ),
     );
   }
@@ -1189,9 +1179,18 @@ class _AdminPageState extends State<AdminPage> {
             : _badge('Activa', AppColors.green, AppColors.mint),
       ],
       compact: compact,
+      onTap: () => openEdition(edition),
       trailing: _menu(
         busy: busyId == edition['id'],
         items: [
+          const PopupMenuItem(
+            value: 'detail',
+            child: ListTile(
+              dense: true,
+              leading: Icon(Icons.groups_rounded),
+              title: Text('Ver ficha (miembros, editar, borrar…)'),
+            ),
+          ),
           PopupMenuItem(
             value: 'toggle',
             child: ListTile(
@@ -1203,7 +1202,8 @@ class _AdminPageState extends State<AdminPage> {
             ),
           ),
         ],
-        onSelected: (_) => toggleEdition(edition),
+        onSelected: (v) =>
+            v == 'detail' ? openEdition(edition) : toggleEdition(edition),
       ),
     );
   }
@@ -1548,6 +1548,11 @@ class _AdminPageState extends State<AdminPage> {
       'admin_disable_user' => (Icons.block_rounded, AppColors.danger),
       'admin_enable_user' => (Icons.lock_open_rounded, AppColors.green),
       'admin_invite_user' => (Icons.forward_to_inbox_rounded, const Color(0xFF2A7FB8)),
+      'admin_delete_user' => (Icons.person_off_rounded, AppColors.danger),
+      'admin_delete_edition' => (Icons.delete_forever_rounded, AppColors.danger),
+      'admin_remove_member' => (Icons.person_remove_rounded, AppColors.danger),
+      'admin_update_edition' => (Icons.edit_calendar_rounded, const Color(0xFF2A7FB8)),
+      'admin_change_role' => (Icons.manage_accounts_rounded, const Color(0xFF2A7FB8)),
       _ => (Icons.admin_panel_settings_outlined, AppColors.greenDeep),
     };
     return Padding(
@@ -1833,8 +1838,10 @@ class _Row extends StatelessWidget {
     required this.badges,
     required this.trailing,
     required this.compact,
+    this.onTap,
   });
 
+  final VoidCallback? onTap;
   final Widget leading;
   final String title;
   final String subtitle;
@@ -1844,8 +1851,11 @@ class _Row extends StatelessWidget {
   final bool compact;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 11),
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(14),
+    child: Padding(
+    padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1895,6 +1905,7 @@ class _Row extends StatelessWidget {
         const SizedBox(width: 8),
         trailing,
       ],
+    ),
     ),
   );
 }

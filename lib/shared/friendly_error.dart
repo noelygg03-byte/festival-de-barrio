@@ -33,6 +33,9 @@ String friendlyError(Object error, String fallback, {bool log = true}) {
       return 'No se pueden cambiar las fechas: hay actividades fuera del nuevo '
           'intervalo. Cámbialas de día o elimínalas primero.';
     }
+    // Triggers protect_paid_*: los pagos completados con Stripe son
+    // justificantes y se conservan; el mensaje ya viene redactado.
+    if (message.contains('se conservan por ley')) return error.message;
     if (message.contains('archivad')) {
       return 'La edición está archivada y no se puede modificar.';
     }

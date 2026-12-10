@@ -1030,10 +1030,33 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
                                         value: 'edit',
                                         child: Text('Editar'),
                                       ),
-                                      const PopupMenuItem(
-                                        value: 'delete',
-                                        child: Text('Eliminar'),
-                                      ),
+                                      // Un gasto con pagos de Stripe no se
+                                      // borra: los justificantes de pago se
+                                      // conservan por ley (la base de datos
+                                      // también lo impide).
+                                      if ((myPaidByExpense[e['id']] ?? 0) +
+                                              (othersPaidByExpense[e['id']] ??
+                                                  0) >
+                                          0)
+                                        const PopupMenuItem(
+                                          value: 'delete',
+                                          enabled: false,
+                                          child: ListTile(
+                                            dense: true,
+                                            contentPadding: EdgeInsets.zero,
+                                            title: Text('Eliminar'),
+                                            subtitle: Text(
+                                              'Tiene pagos con Stripe: los '
+                                              'justificantes se conservan '
+                                              'por ley.',
+                                            ),
+                                          ),
+                                        )
+                                      else
+                                        const PopupMenuItem(
+                                          value: 'delete',
+                                          child: Text('Eliminar'),
+                                        ),
                                     ],
                                   ),
                               ],
