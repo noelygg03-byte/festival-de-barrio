@@ -70,7 +70,7 @@ class AdminDonut extends StatelessWidget {
                   Text(
                     centerLabel,
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 12.5,
                       color: AppColors.inkSubtitle,
                       fontWeight: FontWeight.w600,
                     ),

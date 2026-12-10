@@ -141,7 +141,7 @@ class _AdminPageState extends State<AdminPage> {
                 const Text(
                   'Le llegará un correo de Festival de Barrio. Al abrirlo '
                   'elegirá su contraseña y ya podrá entrar.',
-                  style: TextStyle(color: AppColors.inkSubtitle, height: 1.35),
+                  style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.inkSubtitle, height: 1.35),
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
@@ -640,6 +640,7 @@ class _AdminPageState extends State<AdminPage> {
                   'Hola, $name. Gestiona las cuentas, las ediciones y los '
                   'pagos con Stripe de Festival de Barrio.',
                   style: const TextStyle(
+                    fontWeight: FontWeight.w600,
                     fontSize: 14,
                     color: AppColors.inkSubtitle,
                     height: 1.35,
@@ -988,7 +989,7 @@ class _AdminPageState extends State<AdminPage> {
           child: Center(
             child: Text(
               emptyText,
-              style: const TextStyle(color: AppColors.inkSubtitle),
+              style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.inkSubtitle),
             ),
           ),
         )
@@ -1527,7 +1528,7 @@ class _AdminPageState extends State<AdminPage> {
               padding: EdgeInsets.symmetric(vertical: 12),
               child: Text(
                 'Todavía no hay actividad.',
-                style: TextStyle(color: AppColors.inkSubtitle),
+                style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.inkSubtitle),
               ),
             )
           else
@@ -1587,7 +1588,8 @@ class _AdminPageState extends State<AdminPage> {
                       TextSpan(
                         text: '  ${_relative(item['happened_at'])}',
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12.5,
                           color: AppColors.inkSubtitle,
                         ),
                       ),
@@ -1600,6 +1602,7 @@ class _AdminPageState extends State<AdminPage> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
+                      fontWeight: FontWeight.w600,
                       fontSize: 12.5,
                       color: AppColors.inkSubtitle,
                     ),
@@ -1785,7 +1788,7 @@ class _StatCard extends StatelessWidget {
                 detail,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: AppColors.inkSubtitle),
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: AppColors.inkSubtitle),
               ),
             ],
           ),
@@ -1897,7 +1900,7 @@ class _Row extends StatelessWidget {
               const SizedBox(height: 3),
               Text(
                 details,
-                style: const TextStyle(fontSize: 12, color: AppColors.inkSubtitle),
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: AppColors.inkSubtitle),
               ),
             ],
           ),

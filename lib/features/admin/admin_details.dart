@@ -310,7 +310,7 @@ class _EditionDetailDialogState extends State<_EditionDetailDialog> {
                       Text(
                         '${d['venue'] ?? ''} · ${dateLabel(d['start_date'] as String)}'
                         ' – ${dateLabel(d['end_date'] as String)}',
-                        style: const TextStyle(color: AppColors.inkSubtitle),
+                        style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.inkSubtitle),
                       ),
                     ],
                   ),
@@ -416,7 +416,7 @@ class _EditionDetailDialogState extends State<_EditionDetailDialog> {
                 Text(
                   '${member['email'] ?? ''}'
                   '${share > 0 ? ' · Le corresponde ${euro(share)}' : ''}',
-                  style: const TextStyle(fontSize: 12.5, color: AppColors.inkSubtitle),
+                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: AppColors.inkSubtitle),
                 ),
               ],
             ),
@@ -614,7 +614,7 @@ class _UserDetailDialogState extends State<_UserDetailDialog> {
                   Text(
                     'Registrada el ${when(d['created_at'])} · Último acceso: '
                     '${when(d['last_sign_in_at'])}',
-                    style: const TextStyle(fontSize: 12.5, color: AppColors.inkSubtitle),
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: AppColors.inkSubtitle),
                   ),
                   const SizedBox(height: 12),
                   Wrap(
@@ -634,7 +634,7 @@ class _UserDetailDialogState extends State<_UserDetailDialog> {
                       padding: EdgeInsets.symmetric(vertical: 6),
                       child: Text(
                         'No participa en ninguna edición.',
-                        style: TextStyle(color: AppColors.inkSubtitle),
+                        style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.inkSubtitle),
                       ),
                     ),
                   for (final raw in memberships)
@@ -1039,7 +1039,7 @@ class _EditionItemsDialogState extends State<_EditionItemsDialog> {
                       child: Text(
                         'No hay nada todavía.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: AppColors.inkSubtitle),
+                        style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.inkSubtitle),
                       ),
                     ),
                   for (final row in list) _item(row),
@@ -1158,7 +1158,7 @@ class _EditionItemsDialogState extends State<_EditionItemsDialog> {
               ),
               Text(
                 subtitle,
-                style: const TextStyle(fontSize: 12.5, color: AppColors.inkSubtitle),
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: AppColors.inkSubtitle),
               ),
               if (extra != null)
                 Text(
