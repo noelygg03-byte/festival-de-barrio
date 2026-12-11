@@ -92,7 +92,14 @@ class _AuthPageState extends State<AuthPage>
         await _auth.signIn(email: _email.text.trim(), password: _password.text);
       }
     } catch (error) {
-      if (mounted) setState(() => _error = authErrorMessage(error));
+      var message = authErrorMessage(error);
+      // Supabase no dice si falló el correo o la contraseña: se pregunta
+      // si el correo tiene cuenta para dar un mensaje distinto.
+      if (!_register && isInvalidCredentials(error)) {
+        final registered = await _auth.isEmailRegistered(_email.text);
+        message = invalidCredentialsMessage(registered);
+      }
+      if (mounted) setState(() => _error = message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -114,10 +121,14 @@ class _AuthPageState extends State<AuthPage>
       _notice = null;
     });
     try {
+      if (await _auth.isEmailRegistered(_email.text) == false) {
+        if (mounted) setState(() => _error = unregisteredRecoveryMessage);
+        return;
+      }
       await _auth.requestPasswordReset(_email.text.trim());
       if (mounted) {
         setState(() {
-          _notice = 'Si existe una cuenta con ese correo, recibirás un enlace para recuperar la contraseña.';
+          _notice = 'Te hemos enviado un enlace para recuperar la contraseña. Revisa tu correo.';
         });
       }
     } catch (error) {

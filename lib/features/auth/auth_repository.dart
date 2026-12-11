@@ -39,6 +39,22 @@ class AuthRepository {
 
   Future<void> signOut() => client.auth.signOut();
 
+  /// Si existe una cuenta con [email]. Supabase Auth responde lo mismo a
+  /// «contraseña incorrecta» y a «correo no registrado»; la función
+  /// `email_is_registered` (solo devuelve sí o no) permite distinguirlos.
+  /// Devuelve null si no se pudo comprobar.
+  Future<bool?> isEmailRegistered(String email) async {
+    try {
+      final result = await client.rpc(
+        'email_is_registered',
+        params: {'p_email': email.trim()},
+      );
+      return result is bool ? result : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<String?> loadDisplayName() async {
     final user = client.auth.currentUser;
     if (user == null) return null;
@@ -78,17 +94,42 @@ class AuthRepository {
   }
 }
 
+/// Si el error es el de Supabase para correo o contraseña incorrectos.
+bool isInvalidCredentials(Object error) {
+  if (error is! AuthException) return false;
+  final code = (error.code ?? '').toLowerCase();
+  return code.contains('invalid_credentials') ||
+      code.contains('invalid_login') ||
+      error.message.toLowerCase().contains('invalid login credentials');
+}
+
+/// Mensaje de inicio de sesión fallido según si el correo tiene cuenta:
+/// false → correo no registrado; true → contraseña incorrecta; null → no se
+/// pudo comprobar (mensaje general).
+String invalidCredentialsMessage(bool? emailRegistered) =>
+    switch (emailRegistered) {
+      false =>
+        'No existe ninguna cuenta con ese correo. Revisa que esté bien '
+            'escrito o pulsa «Crear cuenta».',
+      true =>
+        'La contraseña no es correcta. Inténtalo de nuevo o pulsa '
+            '«He olvidado mi contraseña».',
+      null =>
+        'No hay ninguna cuenta con ese correo o la contraseña no es correcta. '
+            'Si aún no tienes cuenta, pulsa «Crear cuenta».',
+    };
+
+/// Mensaje al pedir recuperar la contraseña de un correo sin cuenta.
+const unregisteredRecoveryMessage =
+    'No existe ninguna cuenta con ese correo. Revisa que esté bien escrito '
+    'o pulsa «Crear cuenta».';
+
 String authErrorMessage(Object error, {bool recovery = false}) {
   if (error is AuthException) {
     final code = (error.code ?? '').toLowerCase();
     final message = error.message.toLowerCase();
 
-    if (code.contains('invalid_credentials') ||
-        code.contains('invalid_login') ||
-        message.contains('invalid login credentials')) {
-      return 'No hay ninguna cuenta con ese correo o la contraseña no es correcta. '
-          'Si aún no tienes cuenta, pulsa «Crear cuenta».';
-    }
+    if (isInvalidCredentials(error)) return invalidCredentialsMessage(null);
     if (code.contains('email_not_confirmed') ||
         message.contains('email not confirmed')) {
       return 'Confirma tu correo desde el enlace que te enviamos antes de iniciar sesión.';
