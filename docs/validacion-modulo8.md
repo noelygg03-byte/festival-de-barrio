@@ -22,9 +22,14 @@
 | Documentos y privacidad | Editora sube y abre un PDF menor de 10 MB; miembros pueden abrirlo y una cuenta externa no ve la edición ni el documento. | Superada |
 | Archivado y solo lectura | Propietaria archiva; la edición pasa a Archivadas. Editora y Lectora pueden consultar, pero no modificar contenido ni invitar miembros. Los datos y documentos permanecen. | Superada |
 | Doble pulsación en acciones críticas | Al pulsar Guardar dos veces rápidamente, la acción solo se ejecuta una vez. | Superada |
+| Inicio de sesión | Un correo sin cuenta muestra «No existe ninguna cuenta con ese correo»; una contraseña errónea muestra «La contraseña no es correcta». | Superada |
+| Vista previa del reparto | 10,00 € entre tres muestra 3,34 / 3,33 / 3,33 antes de guardar; un reparto personalizado de 19,99 € sobre 20,00 € sale en rojo y no se puede guardar. | Superada |
+| Edición privada | «Mercadillo solidario de Navidad 2026» solo aparece en la lista de su propietaria; las demás cuentas no la ven. | Superada |
+| Superadministración | Una cuenta normal recibe 42501 en todas las funciones `admin_*`; la superadmin ve cuentas, ediciones y pagos, y no puede borrar ediciones, cuentas ni miembros con historial o pagos. | Superada |
+| Pagos conservados | Borrar un gasto con pagos, quitar a un miembro con pagos o modificar un pago cobrado se rechaza; un gasto sin pagos sí se borra. | Superada |
 
-## Resultado local (08-12-2026)
+## Resultado local (11-12-2026)
 
-- `flutter test`: **101 pruebas superadas** y **7 pruebas de integración omitidas** por falta de credenciales de un proyecto Supabase de pruebas.
+- `flutter test`: **104 pruebas superadas** y **7 pruebas de integración omitidas** por falta de credenciales de un proyecto Supabase de pruebas.
 - `flutter analyze`: **sin problemas**.
 - Despliegue web (GitHub Actions «Publicar web»): **completado correctamente** en https://festivaldebarrio.es.

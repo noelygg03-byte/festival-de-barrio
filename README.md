@@ -1,6 +1,8 @@
 # Festival de Barrio
 
-Aplicación Flutter para coordinar ediciones de un festival vecinal con Supabase: agenda compartida, miembros e invitaciones, gastos y repartos, balance y documentos privados.
+Aplicación Flutter para coordinar ediciones de un festival vecinal con Supabase: agenda compartida, miembros e invitaciones, gastos y repartos, balance y documentos privados. Incluye pagos con Stripe, recibos en PDF y un panel de superadministración.
+
+Web publicada: https://festivaldebarrio.es
 
 ## Requisitos
 
@@ -35,7 +37,12 @@ Aplicación Flutter para coordinar ediciones de un festival vecinal con Supabase
 - `lib/features/team/`: miembros, invitaciones, aceptación y roles.
 - `lib/shared/`: formato español y componentes comunes.
 - `supabase/migrations/`: esquema, operaciones transaccionales y seguridad/Storage/Realtime.
-- `supabase/functions/`: endpoints de pago y webhooks de Stripe, siempre del lado servidor.
+- `lib/features/admin/`: panel de superadministración (cuentas, ediciones, recibos, deudas, gráficas y actividad).
+- `supabase/functions/`: Edge Functions, siempre del lado servidor:
+  - `stripe-checkout-session` y `stripe-webhook`: pagos con Stripe.
+  - `admin-invite-user`: invitar una cuenta nueva por correo desde el panel de superadministración.
+  - `send-invitation-email`: enviar por correo el código de invitación a una edición.
+- `supabase/email_templates/`: plantillas de correo (confirmación, recuperación e invitación) con el diseño de la app.
 
 ## Pagos con Stripe
 
@@ -105,15 +112,33 @@ El esquema completo, las restricciones de integridad, las funciones atómicas y 
 
 - **Supabase es la autoridad.** RLS está activo en todas las tablas públicas y Storage tiene políticas ligadas a la pertenencia a la edición. Flutter solo oculta los botones que el rol no permite, y una petición directa recibe el mismo rechazo.
 - **Operaciones atómicas en PostgreSQL.** Crear una edición con su propietario, aceptar una invitación (alta y uso a la vez, idempotente), guardar un gasto con su reparto y guardar una actividad con sus reservas son funciones `security definer`. Validan `auth.uid()`, el rol, los datos y que la edición no esté archivada. Si algo falla, no queda ningún registro parcial.
-- **Céntimos enteros.** Los importes se guardan como enteros. El reparto igualitario asigna los céntimos sobrantes de uno en uno según el orden de selección (10,00 € → 3,34 + 3,33 + 3,33).
+- **Céntimos enteros.** Los importes se guardan como enteros. El reparto igualitario asigna los céntimos sobrantes de uno en uno según el orden de selección (10,00 € → 3,34 + 3,33 + 3,33). El formulario muestra esa vista previa junto a cada persona antes de guardar; en el reparto personalizado muestra la suma en directo y no deja guardar hasta que coincide con el total.
+- **Los pagos completados no se borran.** Son justificantes de pago y en España hay que conservarlos (Código de Comercio art. 30, Ley General Tributaria art. 66). Unos triggers impiden borrar o modificar un pago con Stripe ya cobrado, también en cascada (al borrar un gasto, un miembro o una cuenta), y cambiar el importe, el pagador o el reparto de un gasto que ya tiene pagos. Si algo estaba mal, se corrige con una devolución o un gasto nuevo.
 - **Realtime + nueva consulta.** La agenda escucha los cambios de `activities` y `activity_bookings` de su edición. Al volver a la app o recuperar la conexión, consulta la agenda completa de nuevo, y guarda localmente la última copia con la hora de sincronización.
 - **Mensajes comprensibles.** Los errores técnicos (códigos de PostgreSQL, Auth o la red) se convierten en mensajes para el usuario. El detalle técnico solo se muestra en la consola en modo depuración.
+- **Inicio de sesión con mensajes distintos.** Supabase responde igual a «contraseña incorrecta» y a «correo no registrado». La función `email_is_registered` (solo devuelve sí o no) permite a la app mostrar «No existe ninguna cuenta con ese correo» o «La contraseña no es correcta». También se usa al recuperar la contraseña. Contrapartida: permite comprobar si un correo tiene cuenta.
+
+## Superadministración
+
+Una cuenta superadmin administra toda la plataforma. Al iniciar sesión entra en el **Panel de administración** en lugar de «Mis ediciones», y no es miembro de ninguna edición.
+
+- **Cuentas:** lista con estado, búsqueda, filtros y ficha (en qué ediciones participa y con qué rol, gastos, pagos). Invitar una cuenta nueva por correo (la persona elige su contraseña), desactivar o reactivar (bloquea el inicio de sesión y conserva los datos) y eliminar solo si no tiene historial.
+- **Ediciones:** ficha con quién participa, editar los datos, cambiar roles, quitar miembros sin gastos en esa edición, archivar, reactivar y borrar solo si está archivada y sin documentos ni pagos. Listados de actividades, documentos (sin poder abrirlos, por privacidad), gastos y pagos en solo lectura.
+- **Recibos de Stripe:** todos los pagos con filtros (pagados, pendientes de pagar, sin terminar, caducados) y descarga del recibo en PDF.
+- **Estadísticas y actividad reciente** con el registro de lo que hace la administración.
+
+Seguridad: la lista de superadmins está en `private.app_admins` (RLS sin políticas, sin acceso desde la app). Todas las funciones `admin_*` empiezan comprobando que quien llama es superadmin (`private.require_superadmin()`, error 42501 si no lo es) y sus acciones quedan en `private.admin_audit_log`. Para crear un superadmin en un proyecto nuevo, inserta su `user_id` en `private.app_admins` desde el SQL Editor.
+
+## Correo
+
+Supabase Auth envía los correos (confirmación, recuperación e invitación) por SMTP con Resend desde el dominio festivaldebarrio.es. Configúralo en **Authentication → SMTP Settings** y pega las plantillas de `supabase/email_templates/` en **Authentication → Email Templates** (se generan con `python supabase/email_templates/build.py`). La clave de Resend solo va en la configuración de Supabase y en los secretos de las Edge Functions, nunca en la app.
 
 ## Ampliaciones
 
 - **Reserva de espacios y equipamiento** (la ampliación del Festival de Barrio): cada actividad puede reservar un espacio y varios recursos. Las restricciones de exclusión de PostgreSQL impiden que dos actividades reserven el mismo recurso a la vez. Al cambiar el horario, todas las reservas se validan en una sola operación.
 - **Consulta sin conexión** de la última agenda, con la hora de la última sincronización.
 - **Pagos con Stripe** de la parte de cada gasto, con recibo en PDF y la sección «Mis pagos».
+- **Panel de superadministración** (ver la sección anterior).
 - Pantalla de inicio (splash) y animaciones de entrada.
 
 ### Enlaces de autenticación
@@ -146,7 +171,9 @@ flutter test test/integration/supabase_integration_test.dart \
 
 Las pruebas de integración de reservas (`test/integration/bookings_integration_test.dart`) usan las mismas variables `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `TEST_OWNER_EMAIL` y `TEST_OWNER_PASSWORD`.
 
-Última verificación local (08-12-2026): **101 pruebas superadas** y **7 pruebas de integración omitidas** por falta de credenciales de Supabase de pruebas. `flutter analyze` no encontró problemas.
+Última verificación local (11-12-2026): **104 pruebas superadas** y **7 pruebas de integración omitidas** por falta de credenciales de Supabase de pruebas. `flutter analyze` no encontró problemas.
+
+Las líneas `[Error técnico] …` que salen al ejecutar las pruebas son normales: las pruebas de mensajes de error simulan fallos a propósito y la app los escribe en la consola en modo depuración.
 
 | Criterio de aceptación | Prueba |
 | --- | --- |
@@ -154,6 +181,7 @@ Las pruebas de integración de reservas (`test/integration/bookings_integration_
 | Gasto de 20,00 € con reparto de 19,99 € rechazado | `test/expense_math_test.dart` y la integración (sin registros parciales) |
 | 150 € entre tres → +100 / −50 / −50, suma cero | `test/expense_math_test.dart` |
 | Lector no puede escribir; cuenta ajena no descarga documentos | `test/integration/supabase_integration_test.dart` |
+| Mensajes distintos: correo no registrado / contraseña incorrecta | `test/unit/login_error_test.dart` |
 | Aceptación idempotente de invitación | `test/integration/supabase_integration_test.dart` |
 | Mismo proyector a la misma hora: solo una reserva | `test/integration/bookings_integration_test.dart` |
 | Permisos de agenda por rol y edición archivada | `test/agenda_permissions_test.dart` |
@@ -162,10 +190,12 @@ Las pruebas de integración de reservas (`test/integration/bookings_integration_
 
 El proyecto publicado en https://festivaldebarrio.es ya tiene datos de demostración:
 
-- **Ediciones compartidas** con roles distintos: «Zambombas y fiestas navideñas 2026», «Feria del Caballo 2027» y «MotoGP Jerez 2027». Cada una tiene una propietaria, editores y lectores, además de agenda, espacios y recursos reservados, gastos repartidos y documentos.
-- **Edición privada** «Prueba», archivada y con la propietaria como único miembro.
+- **Ediciones compartidas** con roles distintos: «Zambombas y fiestas navideñas 2026», «Feria del Caballo 2027» y «MotoGP Jerez 2027». Cada una tiene una propietaria, editores y lectores, además de agenda (todas las actividades con su espacio y sus recursos reservados), gastos repartidos, pagos con Stripe y documentos.
+- **Edición privada** «Mercadillo solidario de Navidad 2026»: su propietaria es el único miembro, con agenda, reservas, gastos y documentos. Las demás cuentas no la ven.
+- **Edición archivada** «Prueba Archivado», para mostrar el modo de solo lectura y el borrado de ediciones archivadas.
+- **Cuenta superadmin** para el panel de administración.
 
-Las credenciales de las cuentas de demostración se entregan aparte, junto con el `.env`; no están en el repositorio.
+Las credenciales de las cuentas de demostración se entregan aparte, junto con el `.env`; no están en el proyecto.
 
 Para un proyecto nuevo, cuentas recomendadas (crear en Supabase Auth, correos confirmados):
 
