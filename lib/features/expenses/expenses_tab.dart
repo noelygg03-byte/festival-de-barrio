@@ -346,6 +346,66 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
     if (mounted) widget.onExpensesChanged?.call();
   }
 
+  /// Línea bajo los participantes: reparto a partes iguales o suma del
+  /// reparto personalizado (en rojo hasta que coincide con el total).
+  Widget _splitSummary({
+    required bool noParticipants,
+    required bool custom,
+    required int? totalCents,
+    required int customSum,
+    required bool customValid,
+    required bool equalOk,
+    required bool highlight,
+  }) {
+    final error = Theme.of(context).colorScheme.error;
+    late final String text;
+    late final bool ok;
+    if (noParticipants) {
+      text = 'Selecciona al menos una persona para el reparto.';
+      ok = false;
+    } else if (totalCents == null) {
+      text = 'Indica el importe total para ver cuánto le toca a cada persona.';
+      ok = false;
+    } else if (custom) {
+      ok = customValid;
+      text = ok
+          ? 'Suma del reparto: ${euro(customSum)} de ${euro(totalCents)}. Cuadra.'
+          : 'Suma del reparto: ${euro(customSum)} de ${euro(totalCents)}. '
+                'Tiene que coincidir con el total y cada importe ser mayor que 0.';
+    } else if (!equalOk) {
+      text = 'El importe es demasiado pequeño para repartirlo entre tantas personas.';
+      ok = false;
+    } else {
+      text = 'A partes iguales: los céntimos que sobran van, de uno en uno, '
+          'a las primeras personas seleccionadas.';
+      ok = true;
+    }
+    final color = ok
+        ? AppColors.greenDeep
+        : (highlight || custom ? error : AppColors.inkSoft);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          ok ? Icons.check_circle_outline_rounded : Icons.info_outline_rounded,
+          size: 18,
+          color: color,
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Future<void> create([Map<String, dynamic>? existing]) async {
     if (actionBusy) return;
     if (members.isEmpty) return;
@@ -403,6 +463,35 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
         : 'La fecha guardada está fuera del periodo de esta edición. Elige otra fecha.';
     String dateRangeMessage() =>
         'Selecciona una fecha entre ${dateFormat.format(editionStart)} y ${dateFormat.format(editionEnd)}.';
+    // Vista previa del reparto (se recalcula en cada cambio del formulario).
+    // Usa la misma función que al guardar: lo que se ve es lo que se guarda.
+    var triedSave = false;
+    List<String> splitIds() => selectionOrder.where(selected.contains).toList();
+    int? totalCents() {
+      final cents = _parseCents(amount.text);
+      return cents != null && cents > 0 ? cents : null;
+    }
+
+    List<int>? equalPreview() {
+      final total = totalCents();
+      final count = splitIds().length;
+      if (total == null || count == 0 || total < count) return null;
+      return ExpenseMath.equalSplit(total, count);
+    }
+
+    int customSum() => splitIds().fold<int>(
+      0,
+      (sum, uid) => sum + (_parseCents(customAmounts[uid]!.text) ?? 0),
+    );
+    bool customValid() {
+      final total = totalCents();
+      final ids = splitIds();
+      return total != null &&
+          ids.isNotEmpty &&
+          ids.every((uid) => (_parseCents(customAmounts[uid]!.text) ?? 0) > 0) &&
+          customSum() == total;
+    }
+
     // Si la pantalla se cerró mientras se cargaba el reparto, no hay
     // formulario que mostrar.
     if (!mounted) return;
@@ -440,6 +529,7 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
                         labelText: 'Importe total',
                         prefixText: '€ ',
                       ),
+                      onChanged: (_) => update(() {}),
                       validator: (v) {
                         final cents = _parseCents(v ?? '');
                         return cents == null || cents <= 0
@@ -530,7 +620,23 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
                         style: TextStyle(fontSize: 14),
                       ),
                       value: custom,
-                      onChanged: (v) => update(() => custom = v),
+                      onChanged: (v) => update(() {
+                        custom = v;
+                        // Al pasar a personalizado, se parte del reparto a
+                        // partes iguales para que solo haya que ajustarlo.
+                        final preview = equalPreview();
+                        final ids = splitIds();
+                        if (v &&
+                            preview != null &&
+                            ids.every(
+                              (uid) => customAmounts[uid]!.text.trim().isEmpty,
+                            )) {
+                          for (var i = 0; i < ids.length; i++) {
+                            customAmounts[ids[i]]!.text =
+                                (preview[i] / 100).toStringAsFixed(2);
+                          }
+                        }
+                      }),
                     ),
                     const SizedBox(height: 6),
                     const Padding(
@@ -570,11 +676,27 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
                               }),
                             ),
                           ),
+                          if (!custom &&
+                              selected.contains(uid) &&
+                              equalPreview() != null)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: Text(
+                                euro(
+                                  equalPreview()![splitIds().indexOf(uid)],
+                                ),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.greenDeep,
+                                ),
+                              ),
+                            ),
                           if (custom && selected.contains(uid))
                             SizedBox(
                               width: 105,
                               child: TextField(
                                 controller: customAmounts[uid],
+                                onChanged: (_) => update(() {}),
                                 keyboardType:
                                     const TextInputType.numberWithOptions(
                                       decimal: true,
@@ -594,6 +716,16 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
                         ],
                       );
                     }),
+                    const SizedBox(height: 8),
+                    _splitSummary(
+                      noParticipants: splitIds().isEmpty,
+                      custom: custom,
+                      totalCents: totalCents(),
+                      customSum: customSum(),
+                      customValid: customValid(),
+                      equalOk: equalPreview() != null,
+                      highlight: triedSave,
+                    ),
                   ],
                 ),
               ),
@@ -614,7 +746,10 @@ class _ExpensesTabState extends State<ExpensesTab> with WidgetsBindingObserver {
                   update(() => dateError = dateRangeMessage());
                   return;
                 }
-                if (form.currentState!.validate() && selected.isNotEmpty) {
+                final splitOk = splitIds().isNotEmpty &&
+                    (custom ? customValid() : equalPreview() != null);
+                if (!splitOk) update(() => triedSave = true);
+                if (form.currentState!.validate() && splitOk) {
                   Navigator.pop(dialogContext, true);
                 }
               },
